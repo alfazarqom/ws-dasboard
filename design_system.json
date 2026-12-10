@@ -89,24 +89,58 @@
       "position": "natural_flow",
       "height": "auto",
       "padding": "14px 16px",
-      "background": "surface"
+      "background": "surface",
+      "route_slots": [
+        "catalogHeader",
+        "detailHeader",
+        "formHeader"
+      ]
     },
     "main": {
       "flex": "1 1 auto",
       "min_height": 0,
       "overflow_y": "auto",
       "overflow_x": "hidden",
-      "padding": "18px 16px 24px"
+      "padding": "18px 16px 24px",
+      "route_content": [
+        "catalogPage",
+        "productDetailPage",
+        "productFormPage"
+      ]
     },
     "bottom_action": {
       "position": "natural_flow",
       "height": "auto",
       "padding": "12px 16px",
-      "safe_area_bottom": true
+      "safe_area_bottom": true,
+      "route_slots": [
+        "catalogActions",
+        "detailActions",
+        "formActions"
+      ]
     },
     "columns": 1,
     "sidebar": false,
-    "desktop_navigation": false
+    "desktop_navigation": false,
+    "root_layout": {
+      "component": "RootLayout",
+      "shared": true,
+      "structure": [
+        "RootHeader",
+        "MainContent",
+        "RootBottomAction"
+      ],
+      "route_content": [
+        "ProductListPage",
+        "ProductDetailPage",
+        "ProductFormPage"
+      ],
+      "header": "single_shared_container_with_route_slots",
+      "main": "single_shared_scroll_container_with_route_content",
+      "bottom_action": "single_shared_natural_flow_container_with_route_slots",
+      "page_components_must_not_create_nested_root_layout": true,
+      "page_components_must_not_create_nested_header_main_or_bottom_action": true
+    }
   },
   "radius_px": {
     "small": 8,
@@ -434,6 +468,11 @@
     "no_manual_product_id_input": true,
     "one_column_forms": true,
     "product_detail_has_no_frontend_entry_link": true,
-    "product_form_is_separate_page": true
+    "product_form_is_separate_page": true,
+    "single_root_layout": true,
+    "single_root_header": true,
+    "single_root_scroll_container": true,
+    "single_root_bottom_action": true,
+    "no_nested_page_layouts": true
   }
 }
