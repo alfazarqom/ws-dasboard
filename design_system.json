@@ -317,16 +317,11 @@
             "condition",
             "quantity_to_sell_on_facebook"
           ]
-        },
-        {
-          "name": "Informasi Tambahan",
-          "fields": [
-            "link"
-          ]
         }
       ],
       "hidden_fields": [
-        "id"
+        "id",
+        "link"
       ],
       "defaults": {
         "availability": "in_stock",
@@ -346,8 +341,7 @@
         "pricing",
         "category",
         "variant_group",
-        "inventory",
-        "additional_information"
+        "inventory"
       ],
       "actions": [
         "edit",
@@ -394,7 +388,9 @@
       "label": "Harga Diskon"
     },
     "link": {
-      "label": "Link Produk"
+      "label": "Link Produk",
+      "frontend_visible": false,
+      "description": "Stored in database/API but not displayed or editable in frontend."
     },
     "image_link": {
       "label": "Foto Utama",
@@ -473,6 +469,7 @@
     "single_root_header": true,
     "single_root_scroll_container": true,
     "single_root_bottom_action": true,
-    "no_nested_page_layouts": true
+    "no_nested_page_layouts": true,
+    "no_product_link_in_frontend": true
   }
 }
