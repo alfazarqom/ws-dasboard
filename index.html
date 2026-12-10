@@ -74,6 +74,7 @@
 </head>
 <body>
 
+
   <div class="app-shell">
     <header class="app-header" id="rootHeader">
       <div id="catalogHeader"><div class="flex items-center justify-between gap-3 px-4 py-3.5">
@@ -153,15 +154,53 @@
           <button id="detailBackErrorBtn" class="btn btn-primary mt-4 w-full" type="button">Kembali ke daftar produk</button>
         </div>
         <div id="productDetailContent" class="hidden"></div></section>
-      <form id="productForm" class="app-page hidden">
-        <section id="formPage" class="space-y-4"><input id="originalId" type="hidden">
+      <form id="productForm" class="app-page hidden"><div id="formPage" class="space-y-4"><input id="originalId" type="hidden">
         <section class="form-section space-y-3">
           <div><h3 class="section-title">Informasi Produk</h3><p class="mt-0.5 text-xs muted">Nama dan identitas produk.</p></div>
           <label><span class="field-label">Nama produk <b class="text-rose-600">*</b></span><input id="f_title" class="field" required maxlength="255" placeholder="Masukkan nama produk"></label>
           <label><span class="field-label">Deskripsi</span><textarea id="f_description" class="field" rows="4" placeholder="Deskripsikan produk…"></textarea></label>
           <label><span class="field-label">Merek</span><input id="f_brand" class="field" placeholder="Nama merek"></label>
-        </section</section>
-      </form>
+        </section>
+        <section class="form-section space-y-3">
+          <div><h3 class="section-title">Harga</h3><p class="mt-0.5 text-xs muted">Atur harga normal dan harga promo.</p></div>
+          <label><span class="field-label">Harga</span><input id="f_price" class="field" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0"></label>
+          <label><span class="field-label">Harga diskon</span><input id="f_sale_price" class="field" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Opsional"></label>
+        </section>
+        <section class="form-section space-y-3">
+          <div><h3 class="section-title">Foto Produk</h3><p class="mt-0.5 text-xs muted">JPEG, PNG, atau WebP. Maksimal 5 MB per gambar.</p></div>
+          <div class="upload-box">
+            <label class="field-label" for="upload_image_link">Foto utama</label>
+            <img id="preview_image_link" class="upload-preview hidden" alt="Preview foto utama">
+            <input id="f_image_link" class="field" type="url" placeholder="URL foto utama (opsional)">
+            <input id="upload_image_link" class="mt-2 block w-full text-xs text-slate-600" type="file" accept="image/jpeg,image/png,image/webp">
+            <p id="uploadStatus_image_link" class="mt-1 text-[11px] muted">Pilih gambar untuk mengunggah ke bucket ws.</p>
+          </div>
+          <div class="upload-box">
+            <label class="field-label" for="upload_additional_image_link">Foto tambahan</label>
+            <img id="preview_additional_image_link" class="upload-preview hidden" alt="Preview foto tambahan">
+            <input id="f_additional_image_link" class="field" type="url" placeholder="URL foto tambahan (opsional)">
+            <input id="upload_additional_image_link" class="mt-2 block w-full text-xs text-slate-600" type="file" accept="image/jpeg,image/png,image/webp">
+            <p id="uploadStatus_additional_image_link" class="mt-1 text-[11px] muted">Pilih gambar tambahan jika diperlukan.</p>
+          </div>
+        </section>
+        <section class="form-section space-y-3">
+          <div><h3 class="section-title">Kategori dan Varian</h3><p class="mt-0.5 text-xs muted">Kategori produk dan kelompok variasi.</p></div>
+          <label><span class="field-label">Kategori</span><input id="f_product_type" class="field" placeholder="Contoh: Elektronik / Pakaian"></label>
+          <label><span class="field-label">Variant Group</span><input id="f_item_group_id" class="field" placeholder="ID kelompok varian"></label>
+          <label><span class="field-label">Warna</span><input id="f_color" class="field" placeholder="Warna produk"></label>
+          <label><span class="field-label">Ukuran</span><input id="f_size" class="field" placeholder="Ukuran / kapasitas"></label>
+        </section>
+        <section class="form-section space-y-3">
+          <div><h3 class="section-title">Inventori dan Status</h3><p class="mt-0.5 text-xs muted">Ketersediaan dan jumlah stok.</p></div>
+          <label><span class="field-label">Ketersediaan</span><select id="f_availability" class="field"><option value="in_stock">In stock</option><option value="out_of_stock">Out of stock</option></select></label>
+          <label><span class="field-label">Kondisi</span><select id="f_condition" class="field"><option value="new">New</option><option value="refurbished">Refurbished</option><option value="used">Used</option></select></label>
+          <label><span class="field-label">Jumlah stok Facebook</span><input id="f_quantity_to_sell_on_facebook" class="field" type="number" min="0" step="1" inputmode="numeric" placeholder="0"></label>
+        </section>
+        <section class="form-section space-y-3">
+          <div><h3 class="section-title">Informasi Tambahan</h3></div>
+          <label><span class="field-label">Link produk</span><input id="f_link" class="field" type="url" placeholder="https://…"></label>
+        </section>
+        <div id="formError" class="hidden rounded-xl border border-rose-200 bg-rose-50 px-3 py-2.5 text-sm text-rose-700" role="alert"></div></div></form>
     </main>
     <footer class="app-bottom-action" id="rootBottomAction">
       <div id="catalogActions"><div class="flex items-center gap-2">
@@ -249,13 +288,15 @@
   function openSheet(id) { $(id).classList.add('open'); }
   function closeSheet(id) { $(id).classList.remove('open'); }
   function setRootView(view){
-    ['catalog','detail','form'].forEach(name=>{
-      $('catalogPage').classList.toggle('hidden',name!=='catalog'||view!=='catalog');
-      $('productDetailPage').classList.toggle('hidden',name!=='detail'||view!=='detail');
-      $('productForm').classList.toggle('hidden',name!=='form'||view!=='form');
-      $(name+'Header').classList.toggle('hidden',name!==view);
-      $(name+'Actions').classList.toggle('hidden',name!==view);
-    });
+    $('catalogPage').classList.toggle('hidden',view!=='catalog');
+    $('productDetailPage').classList.toggle('hidden',view!=='detail');
+    $('productForm').classList.toggle('hidden',view!=='form');
+    $('catalogHeader').classList.toggle('hidden',view!=='catalog');
+    $('detailHeader').classList.toggle('hidden',view!=='detail');
+    $('formHeader').classList.toggle('hidden',view!=='form');
+    $('catalogActions').classList.toggle('hidden',view!=='catalog');
+    $('detailActions').classList.toggle('hidden',view!=='detail');
+    $('formActions').classList.toggle('hidden',view!=='form');
   }
   function showCatalogView(){setRootView('catalog');}
   function showProductDetailView(){setRootView('detail');}
