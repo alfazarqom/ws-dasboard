@@ -177,9 +177,9 @@
           </div>
           <div class="upload-box">
             <label class="field-label" for="upload_additional_image_link">Foto tambahan</label>
-            <img id="preview_additional_image_link" class="upload-preview hidden" alt="Preview foto tambahan">
-            <input id="f_additional_image_link" class="field" type="url" placeholder="URL foto tambahan (opsional)">
-            <input id="upload_additional_image_link" class="mt-2 block w-full text-xs text-slate-600" type="file" accept="image/jpeg,image/png,image/webp">
+            <div id="preview_additional_image_link" class="mt-2 grid grid-cols-3 gap-2"></div>
+            <input id="f_additional_image_link" class="field" type="text" placeholder="URL gambar dipisahkan koma" readonly>
+            <input id="upload_additional_image_link" class="mt-2 block w-full text-xs text-slate-600" type="file" accept="image/jpeg,image/png,image/webp" multiple>
             <p id="uploadStatus_additional_image_link" class="mt-1 text-[11px] muted">Pilih gambar tambahan jika diperlukan.</p>
           </div>
         </section>
@@ -243,6 +243,14 @@
     let result; try { result=await response.json(); } catch { throw new Error('Respons server tidak valid (HTTP '+response.status+').'); }
     if(!response.ok) throw new Error(result.error||'Request gagal (HTTP '+response.status+').');
     return result;
+  }
+  const parseImageUrls = value => String(value || '').split(',').map(url=>url.trim()).filter(Boolean);
+  function renderAdditionalPreview(urls=[],files=[]) {
+    const container=$('preview_additional_image_link');
+    const images=urls.map(url=>'<img src="'+escapeHTML(url)+'" alt="Foto tambahan" class="aspect-square w-full rounded-lg bg-slate-100 object-cover" loading="lazy">');
+    const selected=files.map(file=>'<div class="flex aspect-square items-center justify-center rounded-lg bg-emerald-50 p-2 text-center text-[10px] font-medium text-emerald-700">'+escapeHTML(file.name)+'</div>');
+    container.innerHTML=images.concat(selected).join('');
+    container.classList.toggle('hidden',images.length+selected.length===0);
   }
   function setConnection(ok,label) { $('connectionDot').className='h-2 w-2 rounded-full '+(ok?'bg-emerald-500':'bg-rose-500'); $('connectionText').textContent=label; }
   function filtered() {
@@ -335,10 +343,14 @@
     $('originalId').value=product?.id||'';
     ['image_link','additional_image_link'].forEach(key=>{
       const preview=$('preview_'+key),upload=$('upload_'+key),status=$('uploadStatus_'+key);
-      preview.src=product?.[key]||'';
-      preview.classList.toggle('hidden',!product?.[key]);
       upload.value='';
       status.textContent='Pilih gambar untuk mengunggah ke bucket ws.';
+      if(key==='additional_image_link') {
+        renderAdditionalPreview(parseImageUrls(product?.[key]));
+      } else {
+        preview.src=product?.[key]||'';
+        preview.classList.toggle('hidden',!product?.[key]);
+      }
     });
     fields.forEach(key=>{const element=$('f_'+key);if(element)element.value=product?.[key]??'';});
     if(!product){$('f_availability').value='in_stock';$('f_condition').value='new';}
@@ -372,9 +384,26 @@
       const saved=await request(editing?'PATCH':'POST',{id:editing?originalId:undefined,body});
       const productId=editing?originalId:saved?.data?.id;
       if(Object.values(state.imageFiles).some(Boolean)&&!productId) throw new Error('ID produk tidak diterima dari server; gambar belum diunggah.');
-      for(const field of ['image_link','additional_image_link']) {
-        const file=state.imageFiles[field];
-        if(file){$('uploadStatus_'+field).textContent='Mengunggah…';await uploadImage(productId,field,file);}
+      const mainImageFile=state.imageFiles.image_link;
+      if(mainImageFile) {
+        $('uploadStatus_image_link').textContent='Mengunggah…';
+        await uploadImage(productId,'image_link',mainImageFile);
+      }
+      const additionalFiles=state.imageFiles.additional_image_link||[];
+      if(additionalFiles.length) {
+        const existingUrls=parseImageUrls(body.additional_image_link);
+        const uploadedUrls=[];
+        $('uploadStatus_additional_image_link').textContent='Mengunggah '+additionalFiles.length+' gambar…';
+        for(const file of additionalFiles) {
+          await uploadImage(productId,'additional_image_link',file);
+          const latest=await request('GET',{id:productId});
+          const product=Array.isArray(latest.data)?latest.data[0]:latest.data;
+          const currentUrls=parseImageUrls(product?.additional_image_link);
+          const newUrl=currentUrls.find(url=>!existingUrls.includes(url)&&!uploadedUrls.includes(url));
+          if(newUrl) uploadedUrls.push(newUrl);
+        }
+        const combined=[...existingUrls,...uploadedUrls].join(',');
+        await request('PATCH',{id:productId,body:{additional_image_link:combined}});
       }
       toast('Produk berhasil disimpan.'); history.replaceState({},'',routeBase()+'/'); showCatalogView(); await load();
     } catch(error) {
@@ -386,7 +415,7 @@
   function detailRow(label,value){return '<div class="detail-row"><span class="muted">'+escapeHTML(label)+'</span><span class="max-w-[60%] break-words text-right font-medium">'+escapeHTML(value==null||value===''?'—':value)+'</span></div>';}
   function detailMarkup(product) {
     const photo=product.image_link?'<img src="'+escapeHTML(product.image_link)+'" alt="Foto '+escapeHTML(product.title)+'" class="aspect-square w-full rounded-2xl bg-slate-100 object-cover">':'<div class="grid aspect-square w-full place-items-center rounded-2xl bg-slate-100 text-5xl text-slate-400">▧</div>';
-    const extra=product.additional_image_link?'<img src="'+escapeHTML(product.additional_image_link)+'" alt="Foto tambahan" class="mt-2 aspect-square w-24 rounded-xl bg-slate-100 object-cover">':'';
+    const extra=parseImageUrls(product.additional_image_link).map(url=>'<img src="'+escapeHTML(url)+'" alt="Foto tambahan" loading="lazy" class="aspect-square w-24 rounded-xl bg-slate-100 object-cover">').join('');
     const availabilityValue=String(product.availability||'').toLowerCase();
     const conditionValue=String(product.condition||'').toLowerCase();
     const availabilityBadge=availabilityValue && availabilityValue!=='in_stock' ? '<span class="status '+statusClass(product.availability)+'">'+escapeHTML(availabilityLabel(product.availability))+'</span>' : '';
@@ -460,12 +489,18 @@
     if(del)askDelete(del.dataset.delete);
   });
   ['image_link','additional_image_link'].forEach(field=>$('upload_'+field).addEventListener('change',event=>{
-    const file=event.target.files?.[0];if(!file)return;
-    if(file.size>5*1024*1024){toast('Ukuran gambar maksimal 5 MB.',true);event.target.value='';return;}
-    if(!['image/jpeg','image/png','image/webp'].includes(file.type)){toast('Format harus JPEG, PNG, atau WebP.',true);event.target.value='';return;}
-    state.imageFiles[field]=file;
-    const preview=$('preview_'+field);preview.src=URL.createObjectURL(file);preview.classList.remove('hidden');
-    $('uploadStatus_'+field).textContent=file.name+' · siap diunggah';
+    const files=Array.from(event.target.files||[]);if(!files.length)return;
+    const invalid=files.find(file=>file.size>5*1024*1024||!['image/jpeg','image/png','image/webp'].includes(file.type));
+    if(invalid){toast(invalid.size>5*1024*1024?'Ukuran setiap gambar maksimal 5 MB.':'Format harus JPEG, PNG, atau WebP.',true);event.target.value='';return;}
+    if(field==='additional_image_link') {
+      state.imageFiles[field]=files;
+      renderAdditionalPreview(parseImageUrls($('f_additional_image_link').value),files);
+      $('uploadStatus_'+field).textContent=files.length+' gambar siap diunggah';
+    } else {
+      state.imageFiles[field]=files[0];
+      const preview=$('preview_'+field);preview.src=URL.createObjectURL(files[0]);preview.classList.remove('hidden');
+      $('uploadStatus_'+field).textContent=files[0].name+' · siap diunggah';
+    }
   }));
   $('confirmModal').addEventListener('click',event=>{if(event.target===$('confirmModal')){closeSheet('confirmModal');state.deleting=null;}});
   document.addEventListener('keydown',event=>{if(event.key==='Escape'){closeSheet('confirmModal');state.deleting=null;}});
