@@ -41,7 +41,14 @@
     .toast.show { transform:translateY(0); opacity:1; }
     .skeleton { background:linear-gradient(90deg,#17263b 25%,#22344e 50%,#17263b 75%); background-size:200% 100%; animation:shine 1.3s infinite; border-radius:8px; }
     @keyframes shine { to { background-position:-200% 0; } }
-    @media (max-width:640px) { .mobile-stack { flex-direction:column; align-items:stretch; } .mobile-full { width:100%; } }
+    @media (max-width:640px) {
+      .mobile-stack { flex-direction:column; align-items:stretch; }
+      .mobile-full { width:100%; }
+      .overlay { align-items:flex-end; padding:0; }
+      .modal { width:100%; max-height:94%; border-radius:22px 22px 0 0; padding-bottom:env(safe-area-inset-bottom); }
+      .product-card { background:#111d30; border:1px solid #2a3952; border-radius:16px; padding:14px; }
+      .product-card button { min-height:42px; }
+    }
     /* Non-zoom interaction policy */
     html,body { touch-action:pan-y; }
   </style>
@@ -87,7 +94,8 @@
         <div id="loadingState" class="space-y-3 p-5"><div class="skeleton h-8 w-full"></div><div class="skeleton h-12 w-full"></div><div class="skeleton h-12 w-full"></div></div>
         <div id="errorState" class="hidden p-8 text-center"><div class="text-3xl">⚠</div><p class="mt-3 font-semibold text-white">Data belum dapat dimuat</p><p id="errorMessage" class="mx-auto mt-2 max-w-lg text-sm muted"></p><button id="retryBtn" class="btn btn-muted mt-4">Coba lagi</button></div>
         <div id="emptyState" class="hidden p-10 text-center"><div class="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-mint/10 text-2xl text-mint">▦</div><h3 class="mt-4 font-semibold text-white">Belum ada produk</h3><p class="mt-1 text-sm muted">Tambahkan produk pertama ke katalog Anda.</p><button id="emptyAddBtn" class="btn btn-primary mt-4">＋ Tambah produk</button></div>
-        <div id="tableState" class="hidden table-wrap">
+        <div id="mobileProductCards" class="space-y-3 p-3 sm:hidden"></div>
+        <div id="tableState" class="hidden table-wrap sm:block">
           <table><thead><tr><th>Produk</th><th>ID</th><th>Harga</th><th>Status</th><th>Brand</th><th>Stok FB</th><th class="text-right">Aksi</th></tr></thead><tbody id="productRows"></tbody></table>
         </div>
         <div id="tableFooter" class="hidden flex flex-col gap-3 border-t border-line px-4 py-3 text-xs muted sm:flex-row sm:items-center sm:justify-between"><span id="resultCount"></span><div class="flex items-center gap-2"><button id="prevBtn" class="btn btn-muted px-3 py-2 text-xs">← Sebelumnya</button><span id="pageLabel"></span><button id="nextBtn" class="btn btn-muted px-3 py-2 text-xs">Berikutnya →</button></div></div>
@@ -115,8 +123,22 @@
           <label class="block text-sm"><span class="mb-1.5 block font-medium">Item group ID</span><input id="f_item_group_id" class="field" placeholder="GROUP001"></label>
           <label class="block text-sm"><span class="mb-1.5 block font-medium">Jumlah stok Facebook</span><input id="f_quantity_to_sell_on_facebook" class="field" type="number" min="0" step="1" placeholder="0"></label>
           <label class="block text-sm sm:col-span-2"><span class="mb-1.5 block font-medium">Link produk</span><input id="f_link" class="field" type="url" placeholder="https://…"></label>
-          <label class="block text-sm sm:col-span-2"><span class="mb-1.5 block font-medium">Image link</span><input id="f_image_link" class="field" type="url" placeholder="https://…"></label>
-          <label class="block text-sm sm:col-span-2"><span class="mb-1.5 block font-medium">Additional image link</span><input id="f_additional_image_link" class="field" type="url" placeholder="https://…"></label>
+          <div class="sm:col-span-2 grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div class="rounded-xl border border-line p-3">
+              <label class="block text-sm font-medium" for="upload_image_link">Foto utama</label>
+              <img id="preview_image_link" class="mt-2 hidden h-36 w-full rounded-lg object-cover" alt="Preview foto utama">
+              <input id="f_image_link" class="field mt-2" type="url" placeholder="URL gambar (opsional)">
+              <input id="upload_image_link" class="field mt-2 text-xs" type="file" accept="image/jpeg,image/png,image/webp">
+              <p class="mt-1 text-xs muted">JPEG, PNG, WebP · Maks. 5 MB</p>
+            </div>
+            <div class="rounded-xl border border-line p-3">
+              <label class="block text-sm font-medium" for="upload_additional_image_link">Foto tambahan</label>
+              <img id="preview_additional_image_link" class="mt-2 hidden h-36 w-full rounded-lg object-cover" alt="Preview foto tambahan">
+              <input id="f_additional_image_link" class="field mt-2" type="url" placeholder="URL gambar (opsional)">
+              <input id="upload_additional_image_link" class="field mt-2 text-xs" type="file" accept="image/jpeg,image/png,image/webp">
+              <p class="mt-1 text-xs muted">JPEG, PNG, WebP · Maks. 5 MB</p>
+            </div>
+          </div>
           <label class="block text-sm sm:col-span-2"><span class="mb-1.5 block font-medium">Deskripsi</span><textarea id="f_description" class="field min-h-24 resize-y" rows="3" placeholder="Deskripsi produk…"></textarea></label>
         </div>
         <div id="formError" class="hidden rounded-xl border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-sm text-rose-200"></div>
@@ -136,7 +158,7 @@
   const API_URL = 'https://mvwflakurihhakdrlteg.supabase.co/functions/v1/crud-ws-produk';
   const PAGE_SIZE = 50;
   const $ = (id) => document.getElementById(id);
-  const state = { products: [], page: 0, query: '', availability: '', editing: false, deleting: null, busy: false };
+  const state = { products: [], page: 0, query: '', availability: '', editing: false, deleting: null, busy: false, imageFiles: {} };
   const fields = ['id','title','description','availability','condition','price','sale_price','link','image_link','additional_image_link','brand','item_group_id','color','size','product_type','quantity_to_sell_on_facebook'];
   const escapeHTML = (value) => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const money = value => value == null || value === '' ? '—' : new Intl.NumberFormat('id-ID',{style:'currency',currency:'IDR',maximumFractionDigits:2}).format(Number(value));
@@ -163,6 +185,8 @@
     const start=state.page*PAGE_SIZE, shown=list.slice(start,start+PAGE_SIZE);
     $('emptyState').classList.toggle('hidden',list.length!==0);
     $('tableState').classList.toggle('hidden',list.length===0);
+    $('mobileProductCards').classList.toggle('hidden',list.length===0);
+    $('mobileProductCards').innerHTML=shown.map(p=>'<article class="product-card"><div class="flex gap-3">'+(p.image_link?'<img src="'+escapeHTML(p.image_link)+'" alt="" loading="lazy" class="h-20 w-20 shrink-0 rounded-xl object-cover" onerror="this.style.display=\'none\'">':'<div class="grid h-20 w-20 shrink-0 place-items-center rounded-xl bg-white/5 text-2xl">▧</div>')+'<div class="min-w-0 flex-1"><div class="font-semibold leading-snug text-white">'+escapeHTML(p.title)+'</div><div class="mt-1 truncate font-mono text-xs muted">'+escapeHTML(p.id)+'</div><div class="mt-2 text-base font-bold text-mint">'+money(p.sale_price ?? p.price)+'</div></div></div><div class="mt-3 flex flex-wrap items-center justify-between gap-2"><span class="pill '+((p.availability||'').toLowerCase()==='out of stock'?'pill-out':'')+'">'+escapeHTML(p.availability||'Belum diatur')+'</span><span class="text-xs muted">'+escapeHTML(p.brand||'Tanpa brand')+' · Stok '+escapeHTML(p.quantity_to_sell_on_facebook??'—')+'</span></div><div class="mt-3 grid grid-cols-2 gap-2"><button data-edit="'+escapeHTML(p.id)+'" class="btn btn-muted text-sm">Edit</button><button data-delete="'+escapeHTML(p.id)+'" class="btn btn-danger text-sm">Hapus</button></div></article>').join('');
     $('tableFooter').classList.toggle('hidden',list.length===0);
     $('resultCount').textContent='Menampilkan '+(list.length?start+1:0)+'–'+Math.min(start+PAGE_SIZE,list.length)+' dari '+list.length+' produk';
     $('pageLabel').textContent=(state.page+1)+' / '+pages; $('prevBtn').disabled=state.page===0; $('nextBtn').disabled=state.page>=pages-1;
@@ -174,13 +198,22 @@
     catch(error) { $('loadingState').classList.add('hidden'); $('errorState').classList.remove('hidden'); $('errorMessage').textContent=error.message; setConnection(false,'Koneksi gagal'); }
   }
   function openModal(product=null) {
-    state.editing=!!product; $('productForm').reset(); $('originalId').value=product?.id||'';
+    state.editing=!!product; state.imageFiles={}; $('productForm').reset(); $('originalId').value=product?.id||'';
+    ['image_link','additional_image_link'].forEach(key=>{const preview=$('preview_'+key); preview.src=product?.[key]||''; preview.classList.toggle('hidden',!product?.[key]);});
     $('modalTitle').textContent=product?'Edit produk':'Tambah produk'; $('saveBtn').textContent=product?'Simpan perubahan':'Simpan produk'; $('f_id').readOnly=!!product; $('f_id').classList.toggle('opacity-60',!!product);
     fields.forEach(key=>{ const el=$('f_'+key); if(el) el.value=product?.[key]??''; });
     $('formError').classList.add('hidden'); $('productModal').classList.add('open'); document.body.style.overflow='hidden';
     setTimeout(()=>$('f_title').focus(),50);
   }
   function closeModal() { $('productModal').classList.remove('open'); document.body.style.overflow=''; }
+  async function uploadImage(productId, field, file) {
+    const url=new URL(API_URL); url.searchParams.set('action','upload'); url.searchParams.set('id',productId); url.searchParams.set('field',field);
+    const form=new FormData(); form.append('file',file);
+    const response=await fetch(url,{method:'POST',body:form});
+    let result; try{result=await response.json();}catch{throw new Error('Respons upload tidak valid.');}
+    if(!response.ok)throw new Error(result.error||'Upload gambar gagal.');
+    return result;
+  }
   async function save(event) {
     event.preventDefault(); if(state.busy)return;
     const body={}; fields.forEach(key=>{const el=$('f_'+key); if(!el)return; let value=el.value.trim(); if(['price','sale_price','quantity_to_sell_on_facebook'].includes(key)) value=value===''?null:Number(value); body[key]=value===''?null:value;});
@@ -188,7 +221,15 @@
     if(body.price!==null && (!Number.isFinite(body.price)||body.price<0) || body.sale_price!==null && (!Number.isFinite(body.sale_price)||body.sale_price<0) || body.quantity_to_sell_on_facebook!==null && (!Number.isInteger(body.quantity_to_sell_on_facebook)||body.quantity_to_sell_on_facebook<0)) { $('formError').textContent='Harga dan stok harus berupa angka valid dan tidak negatif.'; $('formError').classList.remove('hidden'); return; }
     const editing=state.editing, originalId=$('originalId').value; if(editing) delete body.id;
     state.busy=true; $('saveBtn').disabled=true; $('saveBtn').textContent='Menyimpan…';
-    try { await request(editing?'PATCH':'POST',{id:editing?originalId:undefined,body}); closeModal(); toast(editing?'Produk berhasil diperbarui.':'Produk berhasil ditambahkan.'); await load(); }
+    try {
+      const saved=await request(editing?'PATCH':'POST',{id:editing?originalId:undefined,body});
+      const productId=editing?originalId:saved.data.id;
+      for(const field of ['image_link','additional_image_link']) {
+        const file=state.imageFiles[field];
+        if(file) await uploadImage(productId,field,file);
+      }
+      closeModal(); toast('Produk dan gambar berhasil disimpan.'); await load();
+    }
     catch(error) { $('formError').textContent=error.message; $('formError').classList.remove('hidden'); }
     finally { state.busy=false; $('saveBtn').disabled=false; $('saveBtn').textContent=editing?'Simpan perubahan':'Simpan produk'; }
   }
@@ -203,7 +244,15 @@
   $('refreshBtn').addEventListener('click',load); $('retryBtn').addEventListener('click',load); $('keepBtn').addEventListener('click',()=>{ $('confirmModal').classList.remove('open'); document.body.style.overflow=''; state.deleting=null; }); $('deleteBtn').addEventListener('click',deleteProduct);
   $('searchInput').addEventListener('input',e=>{state.query=e.target.value;state.page=0;render();}); $('availabilityFilter').addEventListener('change',e=>{state.availability=e.target.value;state.page=0;render();});
   $('prevBtn').addEventListener('click',()=>{state.page=Math.max(0,state.page-1);render();}); $('nextBtn').addEventListener('click',()=>{state.page++;render();});
-  $('productRows').addEventListener('click',e=>{const edit=e.target.closest('[data-edit]'),del=e.target.closest('[data-delete]');if(edit){const p=state.products.find(x=>String(x.id)===edit.dataset.edit);if(p)openModal(p);}if(del)askDelete(del.dataset.delete);});
+  ['image_link','additional_image_link'].forEach(field=>$('upload_'+field).addEventListener('change',e=>{
+    const file=e.target.files?.[0]; if(!file)return;
+    if(file.size>5*1024*1024){toast('Ukuran gambar maksimal 5 MB.',true);e.target.value='';return;}
+    if(!['image/jpeg','image/png','image/webp'].includes(file.type)){toast('Format harus JPEG, PNG, atau WebP.',true);e.target.value='';return;}
+    state.imageFiles[field]=file; const preview=$('preview_'+field); preview.src=URL.createObjectURL(file); preview.classList.remove('hidden');
+  }));
+  function handleProductAction(e){const edit=e.target.closest('[data-edit]'),del=e.target.closest('[data-delete]');if(edit){const p=state.products.find(x=>String(x.id)===edit.dataset.edit);if(p)openModal(p);}if(del)askDelete(del.dataset.delete);}
+  $('productRows').addEventListener('click',handleProductAction);
+  $('mobileProductCards').addEventListener('click',handleProductAction);
   $('productModal').addEventListener('click',e=>{if(e.target===$('productModal'))closeModal();});
   document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeModal();$('confirmModal').classList.remove('open');document.body.style.overflow='';}});
   // Disable browser zoom gestures and keyboard zoom shortcuts.
