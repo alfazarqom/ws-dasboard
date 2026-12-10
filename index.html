@@ -354,7 +354,7 @@
         const file=state.imageFiles[field];
         if(file){$('uploadStatus_'+field).textContent='Mengunggah…';await uploadImage(productId,field,file);}
       }
-      closeModal(); toast('Produk berhasil disimpan.'); await load();
+      closeModal(); toast('Produk berhasil disimpan.'); if(location.pathname.includes('/productdetailpage/')) await loadProductDetail(originalId); else await load();
     } catch(error) {
       $('formError').textContent=error.message; $('formError').classList.remove('hidden');
     } finally {
