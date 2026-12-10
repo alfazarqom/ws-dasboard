@@ -184,7 +184,19 @@
       "refresh_products",
       "add_product"
     ],
-    "behavior": "natural_flow"
+    "behavior": "natural_flow",
+    "routes": {
+      "product_list": "/",
+      "product_detail": "/productdetailpage/:id",
+      "product_form_create": "/formpage",
+      "product_form_edit": "/formpage/:id"
+    },
+    "access_rules": {
+      "product_detail": "internal_direct_url_only",
+      "product_detail_frontend_links": false,
+      "product_detail_list_card_action": false,
+      "product_form": "frontend_accessible"
+    }
   },
   "screens": {
     "product_list": {
@@ -222,7 +234,6 @@
           "availability"
         ],
         "actions": [
-          "detail",
           "edit",
           "delete"
         ]
@@ -232,7 +243,7 @@
       "title_add": "Tambah produk",
       "title_edit": "Edit produk",
       "layout": "single_column",
-      "presentation": "bottom_sheet",
+      "presentation": "dedicated_page",
       "sections": [
         {
           "name": "Informasi Produk",
@@ -286,11 +297,15 @@
       "defaults": {
         "availability": "in_stock",
         "condition": "new"
-      }
+      },
+      "routes": [
+        "/formpage",
+        "/formpage/:id"
+      ]
     },
     "product_detail": {
       "title": "Detail produk",
-      "presentation": "bottom_sheet",
+      "presentation": "dedicated_page",
       "sections": [
         "product_gallery",
         "product_information",
@@ -302,8 +317,10 @@
       ],
       "actions": [
         "edit",
-        "close"
-      ]
+        "back"
+      ],
+      "access": "internal_direct_url_only",
+      "frontend_entry_points": []
     }
   },
   "product_data_mapping": {
@@ -415,6 +432,8 @@
     "main_independently_scrollable": true,
     "bottom_action_natural_flow": true,
     "no_manual_product_id_input": true,
-    "one_column_forms": true
+    "one_column_forms": true,
+    "product_detail_has_no_frontend_entry_link": true,
+    "product_form_is_separate_page": true
   }
 }
