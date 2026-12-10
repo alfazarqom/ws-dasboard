@@ -1,0 +1,420 @@
+{
+  "name": "Product Management Mobile Design System",
+  "version": "1.0.0",
+  "description": "Standalone design system for a mobile-only product management application.",
+  "principles": [
+    "Mobile-only portrait experience",
+    "Single-column content",
+    "Touch-first controls",
+    "Clear information hierarchy",
+    "Consistent spacing and typography",
+    "Accessible labels and feedback"
+  ],
+  "platform": {
+    "type": "mobile_web_app",
+    "orientation": "portrait",
+    "min_width_px": 320,
+    "max_width_px": 500,
+    "desktop_layout": false,
+    "wide_screen_behavior": "center_application",
+    "horizontal_scrolling": false,
+    "safe_area_support": true
+  },
+  "theme": {
+    "mode": "light",
+    "colors": {
+      "primary": "#059669",
+      "primary_hover": "#047857",
+      "primary_light": "#D1FAE5",
+      "secondary": "#334155",
+      "background": "#F8FAFC",
+      "surface": "#FFFFFF",
+      "surface_secondary": "#F1F5F9",
+      "border": "#E2E8F0",
+      "text_primary": "#0F172A",
+      "text_secondary": "#64748B",
+      "text_muted": "#94A3B8",
+      "success": "#16A34A",
+      "success_light": "#DCFCE7",
+      "warning": "#D97706",
+      "warning_light": "#FEF3C7",
+      "danger": "#DC2626",
+      "danger_light": "#FEE2E2",
+      "info": "#2563EB",
+      "info_light": "#DBEAFE"
+    }
+  },
+  "typography": {
+    "font_family": "Inter, system-ui, sans-serif",
+    "weights": {
+      "regular": 400,
+      "medium": 500,
+      "semibold": 600,
+      "bold": 700
+    },
+    "sizes_px": {
+      "caption": 11,
+      "small": 12,
+      "body": 14,
+      "button": 14,
+      "subtitle": 16,
+      "heading": 20,
+      "page_title": 24
+    },
+    "line_height": {
+      "compact": 1.25,
+      "normal": 1.5,
+      "relaxed": 1.7
+    }
+  },
+  "spacing": {
+    "unit_px": 4,
+    "page_padding_px": 16,
+    "section_gap_px": 24,
+    "component_gap_px": 12,
+    "field_gap_px": 16,
+    "card_padding_px": 16
+  },
+  "layout": {
+    "application": {
+      "display": "flex",
+      "direction": "column",
+      "width": "100%",
+      "max_width": "500px",
+      "height": "100%",
+      "min_height": 0,
+      "margin": "auto"
+    },
+    "header": {
+      "position": "natural_flow",
+      "height": "auto",
+      "padding": "14px 16px",
+      "background": "surface"
+    },
+    "main": {
+      "flex": "1 1 auto",
+      "min_height": 0,
+      "overflow_y": "auto",
+      "overflow_x": "hidden",
+      "padding": "18px 16px 24px"
+    },
+    "bottom_action": {
+      "position": "natural_flow",
+      "height": "auto",
+      "padding": "12px 16px",
+      "safe_area_bottom": true
+    },
+    "columns": 1,
+    "sidebar": false,
+    "desktop_navigation": false
+  },
+  "radius_px": {
+    "small": 8,
+    "medium": 12,
+    "large": 16,
+    "full": 999
+  },
+  "shadows": {
+    "card": "0 1px 3px rgba(15,23,42,0.04)",
+    "elevated": "0 8px 28px rgba(15,23,42,0.12)"
+  },
+  "components": {
+    "button": {
+      "min_height": 44,
+      "radius": 12,
+      "font_size": 14,
+      "font_weight": 600,
+      "variants": [
+        "primary",
+        "secondary",
+        "outline",
+        "danger"
+      ],
+      "mobile_full_width": true
+    },
+    "input": {
+      "min_height": 48,
+      "radius": 10,
+      "font_size": 16,
+      "focus_color": "#059669"
+    },
+    "textarea": {
+      "min_height": 104,
+      "radius": 10,
+      "font_size": 16
+    },
+    "card": {
+      "background": "#FFFFFF",
+      "radius": 16,
+      "padding": 16,
+      "border": "1px solid #E2E8F0",
+      "shadow": "card"
+    },
+    "badge": {
+      "radius": 999,
+      "padding": "5px 9px",
+      "font_size": 11,
+      "font_weight": 700
+    },
+    "product_image": {
+      "aspect_ratio": "1:1",
+      "size_px": 88,
+      "object_fit": "cover",
+      "radius": 12
+    },
+    "icon_button": {
+      "size": 44,
+      "touch_target_minimum": 44
+    },
+    "bottom_sheet": {
+      "max_width": 500,
+      "max_height": "94%",
+      "scrollable_body": true,
+      "safe_area_support": true
+    }
+  },
+  "navigation": {
+    "type": "natural_flow_bottom_action",
+    "sidebar": false,
+    "tabs": false,
+    "header_actions": [
+      "refresh"
+    ],
+    "bottom_actions": [
+      "refresh_products",
+      "add_product"
+    ],
+    "behavior": "natural_flow"
+  },
+  "screens": {
+    "product_list": {
+      "title": "Produk",
+      "sections": [
+        "page_header",
+        "product_summary",
+        "search",
+        "availability_filter",
+        "product_list",
+        "pagination",
+        "empty_state",
+        "error_state"
+      ],
+      "search_fields": [
+        "title",
+        "brand",
+        "id",
+        "product_type"
+      ],
+      "filters": [
+        "all",
+        "in_stock",
+        "out_of_stock"
+      ],
+      "product_card": {
+        "layout": "horizontal",
+        "image_size": 88,
+        "show_fields": [
+          "title",
+          "brand",
+          "product_type",
+          "price",
+          "sale_price",
+          "availability"
+        ],
+        "actions": [
+          "detail",
+          "edit",
+          "delete"
+        ]
+      }
+    },
+    "product_form": {
+      "title_add": "Tambah produk",
+      "title_edit": "Edit produk",
+      "layout": "single_column",
+      "presentation": "bottom_sheet",
+      "sections": [
+        {
+          "name": "Informasi Produk",
+          "fields": [
+            "title",
+            "description",
+            "brand"
+          ]
+        },
+        {
+          "name": "Harga",
+          "fields": [
+            "price",
+            "sale_price"
+          ]
+        },
+        {
+          "name": "Foto Produk",
+          "fields": [
+            "image_link",
+            "additional_image_link"
+          ]
+        },
+        {
+          "name": "Kategori dan Varian",
+          "fields": [
+            "product_type",
+            "item_group_id",
+            "color",
+            "size"
+          ]
+        },
+        {
+          "name": "Inventori dan Status",
+          "fields": [
+            "availability",
+            "condition",
+            "quantity_to_sell_on_facebook"
+          ]
+        },
+        {
+          "name": "Informasi Tambahan",
+          "fields": [
+            "link"
+          ]
+        }
+      ],
+      "hidden_fields": [
+        "id"
+      ],
+      "defaults": {
+        "availability": "in_stock",
+        "condition": "new"
+      }
+    },
+    "product_detail": {
+      "title": "Detail produk",
+      "presentation": "bottom_sheet",
+      "sections": [
+        "product_gallery",
+        "product_information",
+        "pricing",
+        "category",
+        "variant_group",
+        "inventory",
+        "additional_information"
+      ],
+      "actions": [
+        "edit",
+        "close"
+      ]
+    }
+  },
+  "product_data_mapping": {
+    "id": {
+      "label": "ID Produk",
+      "editable": false,
+      "generated_by": "database"
+    },
+    "title": {
+      "label": "Nama Produk",
+      "required": true
+    },
+    "description": {
+      "label": "Deskripsi"
+    },
+    "availability": {
+      "label": "Ketersediaan",
+      "options": [
+        "in_stock",
+        "out_of_stock"
+      ],
+      "default": "in_stock"
+    },
+    "condition": {
+      "label": "Kondisi",
+      "options": [
+        "new",
+        "refurbished",
+        "used"
+      ],
+      "default": "new"
+    },
+    "price": {
+      "label": "Harga"
+    },
+    "sale_price": {
+      "label": "Harga Diskon"
+    },
+    "link": {
+      "label": "Link Produk"
+    },
+    "image_link": {
+      "label": "Foto Utama",
+      "upload": true,
+      "bucket": "ws"
+    },
+    "additional_image_link": {
+      "label": "Foto Tambahan",
+      "upload": true,
+      "bucket": "ws"
+    },
+    "brand": {
+      "label": "Merek"
+    },
+    "item_group_id": {
+      "label": "Variant Group"
+    },
+    "color": {
+      "label": "Warna"
+    },
+    "size": {
+      "label": "Ukuran"
+    },
+    "product_type": {
+      "label": "Kategori"
+    },
+    "quantity_to_sell_on_facebook": {
+      "label": "Jumlah Stok Facebook"
+    }
+  },
+  "image_upload": {
+    "enabled": true,
+    "bucket": "ws",
+    "allowed_types": [
+      "image/jpeg",
+      "image/png",
+      "image/webp"
+    ],
+    "max_file_size_mb": 5,
+    "preview_before_upload": true,
+    "upload_progress_feedback": true,
+    "replace_image": true
+  },
+  "interaction": {
+    "touch_target_minimum_px": 44,
+    "form_validation": "inline",
+    "save_feedback": "toast",
+    "delete_confirmation": true,
+    "loading_state": true,
+    "empty_state": true,
+    "error_state": true,
+    "success_state": true
+  },
+  "accessibility": {
+    "minimum_contrast": "WCAG AA",
+    "visible_focus": true,
+    "input_labels": true,
+    "icon_buttons_have_labels": true,
+    "color_not_only_status_indicator": true,
+    "reduced_motion_support": true
+  },
+  "constraints": {
+    "mobile_only": true,
+    "no_desktop_sidebar": true,
+    "no_desktop_table": true,
+    "no_horizontal_scroll": true,
+    "no_fixed_bottom_navigation": true,
+    "header_natural_flow": true,
+    "main_independently_scrollable": true,
+    "bottom_action_natural_flow": true,
+    "no_manual_product_id_input": true,
+    "one_column_forms": true
+  }
+}
