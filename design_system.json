@@ -305,7 +305,6 @@
           "name": "Kategori dan Varian",
           "fields": [
             "product_type",
-            "item_group_id",
             "color",
             "size"
           ]
@@ -314,14 +313,15 @@
           "name": "Inventori dan Status",
           "fields": [
             "availability",
-            "condition",
-            "quantity_to_sell_on_facebook"
+            "condition"
           ]
         }
       ],
       "hidden_fields": [
         "id",
-        "link"
+        "link",
+        "item_group_id",
+        "quantity_to_sell_on_facebook"
       ],
       "defaults": {
         "availability": "in_stock",
@@ -406,7 +406,8 @@
       "label": "Merek"
     },
     "item_group_id": {
-      "label": "Variant Group"
+      "label": "Variant Group",
+      "frontend_visible": false
     },
     "color": {
       "label": "Warna"
@@ -418,7 +419,8 @@
       "label": "Kategori"
     },
     "quantity_to_sell_on_facebook": {
-      "label": "Jumlah Stok Facebook"
+      "label": "Jumlah Stok Facebook",
+      "frontend_visible": false
     }
   },
   "image_upload": {
