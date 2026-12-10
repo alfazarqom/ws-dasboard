@@ -73,29 +73,10 @@
   </style>
 </head>
 <body>
+
   <div class="app-shell">
-    <section id="productDetailPage" class="hidden flex-1 flex-col">
-      <header class="app-header">
-        <div class="flex items-center gap-3 px-4 py-3.5">
-          <button id="detailBackBtn" class="icon-btn" type="button" aria-label="Kembali ke daftar produk">‹</button>
-          <div class="min-w-0"><p class="text-sm font-bold">Detail Produk</p><p class="text-xs muted">Informasi lengkap produk</p></div>
-        </div>
-      </header>
-      <main class="app-main">
-        <div id="productDetailLoading" class="space-y-3"><div class="skeleton h-64 w-full"></div><div class="skeleton h-32 w-full"></div></div>
-        <div id="productDetailError" class="card hidden p-6 text-center">
-          <h2 id="productDetailErrorTitle" class="font-semibold">Produk tidak ditemukan</h2>
-          <p id="productDetailErrorMessage" class="mt-2 text-sm muted">Periksa kembali tautan produk.</p>
-          <button id="detailBackErrorBtn" class="btn btn-primary mt-4 w-full" type="button">Kembali ke daftar produk</button>
-        </div>
-        <div id="productDetailContent" class="hidden"></div>
-      </main>
-      <footer class="app-bottom-action">
-        <button id="productDetailEditBtn" class="btn btn-primary w-full" type="button" disabled>Edit produk</button>
-      </footer>
-    </section>
-    <header class="app-header">
-      <div class="flex items-center justify-between gap-3 px-4 py-3.5">
+    <header class="app-header" id="rootHeader">
+      <div id="catalogHeader"><div class="flex items-center justify-between gap-3 px-4 py-3.5">
         <div class="flex min-w-0 items-center gap-3">
           <div class="grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-emerald-100 text-emerald-700">
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 7.5 12 3l8 4.5v9L12 21l-8-4.5z"/><path d="m4.5 7.8 7.5 4.4 7.5-4.4M12 12.2V21"/></svg>
@@ -107,11 +88,18 @@
           <span id="connectionText" class="text-xs muted">Menghubungkan</span>
           <button id="refreshBtn" class="icon-btn" type="button" aria-label="Muat ulang produk" title="Muat ulang"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 7v5h-5M4 17v-5h5"/><path d="M5.6 9a7 7 0 0 1 11.7-2L20 12M4 12l2.7 5a7 7 0 0 0 11.7-2"/></svg></button>
         </div>
-      </div>
+      </div></div>
+      <div id="detailHeader" class="hidden"><div class="flex items-center gap-3 px-4 py-3.5">
+          <button id="detailBackBtn" class="icon-btn" type="button" aria-label="Kembali ke daftar produk">‹</button>
+          <div class="min-w-0"><p class="text-sm font-bold">Detail Produk</p><p class="text-xs muted">Informasi lengkap produk</p></div>
+        </div></div>
+      <div id="formHeader" class="hidden"><div class="flex items-center gap-3 px-4 py-3.5">
+        <button id="formBackBtn" class="icon-btn" type="button" aria-label="Kembali">‹</button>
+        <div class="min-w-0"><p id="modalTitle" class="text-sm font-bold">Tambah produk</p><p class="text-xs muted">Formulir pengelolaan produk</p></div>
+      </div></div>
     </header>
-
-    <main class="app-main">
-      <section class="mb-5">
+    <main class="app-main" id="rootMain">
+      <section id="catalogPage" class="app-page"><section class="mb-5">
         <p class="eyebrow mb-1.5">Product workspace</p>
         <h1 class="text-2xl font-bold tracking-tight">Produk</h1>
         <p class="mt-1 text-sm muted">Kelola katalog, harga, varian, dan stok produk.</p>
@@ -157,79 +145,35 @@
         <span id="pageLabel" class="text-xs muted"></span>
         <div class="flex gap-2"><button id="prevBtn" class="btn btn-secondary px-3" type="button">Sebelumnya</button><button id="nextBtn" class="btn btn-secondary px-3" type="button">Berikutnya</button></div>
       </div>
-      <p class="pb-3 pt-6 text-center text-[11px] muted">WS Produk · Product Management</p>
-    </main>
-
-    <footer class="app-bottom-action" aria-label="Aksi produk">
-      <div class="flex items-center gap-2">
-        <button id="bottomRefreshBtn" class="btn btn-secondary flex-1" type="button"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 7v5h-5M4 17v-5h5"/><path d="M5.6 9a7 7 0 0 1 11.7-2L20 12M4 12l2.7 5a7 7 0 0 0 11.7-2"/></svg> Refresh</button>
-        <button id="addBtn" class="btn btn-primary flex-[1.5]" type="button"><span class="text-lg leading-none">＋</span> Tambah produk</button>
-      </div>
-    </footer>
-  <section id="formPage" class="hidden flex-1 flex-col">
-    <header class="app-header">
-      <div class="flex items-center gap-3 px-4 py-3.5">
-        <button id="formBackBtn" class="icon-btn" type="button" aria-label="Kembali">‹</button>
-        <div class="min-w-0"><p id="modalTitle" class="text-sm font-bold">Tambah produk</p><p class="text-xs muted">Formulir pengelolaan produk</p></div>
-      </div>
-    </header>
-    <form id="productForm" class="flex min-h-0 flex-1 flex-col">
-      <main class="app-main space-y-4">
-        <input id="originalId" type="hidden">
+      <p class="pb-3 pt-6 text-center text-[11px] muted">WS Produk · Product Management</p></section>
+      <section id="productDetailPage" class="app-page hidden"><div id="productDetailLoading" class="space-y-3"><div class="skeleton h-64 w-full"></div><div class="skeleton h-32 w-full"></div></div>
+        <div id="productDetailError" class="card hidden p-6 text-center">
+          <h2 id="productDetailErrorTitle" class="font-semibold">Produk tidak ditemukan</h2>
+          <p id="productDetailErrorMessage" class="mt-2 text-sm muted">Periksa kembali tautan produk.</p>
+          <button id="detailBackErrorBtn" class="btn btn-primary mt-4 w-full" type="button">Kembali ke daftar produk</button>
+        </div>
+        <div id="productDetailContent" class="hidden"></div></section>
+      <form id="productForm" class="app-page hidden">
+        <section id="formPage" class="space-y-4"><input id="originalId" type="hidden">
         <section class="form-section space-y-3">
           <div><h3 class="section-title">Informasi Produk</h3><p class="mt-0.5 text-xs muted">Nama dan identitas produk.</p></div>
           <label><span class="field-label">Nama produk <b class="text-rose-600">*</b></span><input id="f_title" class="field" required maxlength="255" placeholder="Masukkan nama produk"></label>
           <label><span class="field-label">Deskripsi</span><textarea id="f_description" class="field" rows="4" placeholder="Deskripsikan produk…"></textarea></label>
           <label><span class="field-label">Merek</span><input id="f_brand" class="field" placeholder="Nama merek"></label>
-        </section>
-        <section class="form-section space-y-3">
-          <div><h3 class="section-title">Harga</h3><p class="mt-0.5 text-xs muted">Atur harga normal dan harga promo.</p></div>
-          <label><span class="field-label">Harga</span><input id="f_price" class="field" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0"></label>
-          <label><span class="field-label">Harga diskon</span><input id="f_sale_price" class="field" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Opsional"></label>
-        </section>
-        <section class="form-section space-y-3">
-          <div><h3 class="section-title">Foto Produk</h3><p class="mt-0.5 text-xs muted">JPEG, PNG, atau WebP. Maksimal 5 MB per gambar.</p></div>
-          <div class="upload-box">
-            <label class="field-label" for="upload_image_link">Foto utama</label>
-            <img id="preview_image_link" class="upload-preview hidden" alt="Preview foto utama">
-            <input id="f_image_link" class="field" type="url" placeholder="URL foto utama (opsional)">
-            <input id="upload_image_link" class="mt-2 block w-full text-xs text-slate-600" type="file" accept="image/jpeg,image/png,image/webp">
-            <p id="uploadStatus_image_link" class="mt-1 text-[11px] muted">Pilih gambar untuk mengunggah ke bucket ws.</p>
-          </div>
-          <div class="upload-box">
-            <label class="field-label" for="upload_additional_image_link">Foto tambahan</label>
-            <img id="preview_additional_image_link" class="upload-preview hidden" alt="Preview foto tambahan">
-            <input id="f_additional_image_link" class="field" type="url" placeholder="URL foto tambahan (opsional)">
-            <input id="upload_additional_image_link" class="mt-2 block w-full text-xs text-slate-600" type="file" accept="image/jpeg,image/png,image/webp">
-            <p id="uploadStatus_additional_image_link" class="mt-1 text-[11px] muted">Pilih gambar tambahan jika diperlukan.</p>
-          </div>
-        </section>
-        <section class="form-section space-y-3">
-          <div><h3 class="section-title">Kategori dan Varian</h3><p class="mt-0.5 text-xs muted">Kategori produk dan kelompok variasi.</p></div>
-          <label><span class="field-label">Kategori</span><input id="f_product_type" class="field" placeholder="Contoh: Elektronik / Pakaian"></label>
-          <label><span class="field-label">Variant Group</span><input id="f_item_group_id" class="field" placeholder="ID kelompok varian"></label>
-          <label><span class="field-label">Warna</span><input id="f_color" class="field" placeholder="Warna produk"></label>
-          <label><span class="field-label">Ukuran</span><input id="f_size" class="field" placeholder="Ukuran / kapasitas"></label>
-        </section>
-        <section class="form-section space-y-3">
-          <div><h3 class="section-title">Inventori dan Status</h3><p class="mt-0.5 text-xs muted">Ketersediaan dan jumlah stok.</p></div>
-          <label><span class="field-label">Ketersediaan</span><select id="f_availability" class="field"><option value="in_stock">In stock</option><option value="out_of_stock">Out of stock</option></select></label>
-          <label><span class="field-label">Kondisi</span><select id="f_condition" class="field"><option value="new">New</option><option value="refurbished">Refurbished</option><option value="used">Used</option></select></label>
-          <label><span class="field-label">Jumlah stok Facebook</span><input id="f_quantity_to_sell_on_facebook" class="field" type="number" min="0" step="1" inputmode="numeric" placeholder="0"></label>
-        </section>
-        <section class="form-section space-y-3">
-          <div><h3 class="section-title">Informasi Tambahan</h3></div>
-          <label><span class="field-label">Link produk</span><input id="f_link" class="field" type="url" placeholder="https://…"></label>
-        </section>
-        <div id="formError" class="hidden rounded-xl border border-rose-200 bg-rose-50 px-3 py-2.5 text-sm text-rose-700" role="alert"></div>
-      </main>
-      <footer class="app-bottom-action flex gap-2">
+        </section</section>
+      </form>
+    </main>
+    <footer class="app-bottom-action" id="rootBottomAction">
+      <div id="catalogActions"><div class="flex items-center gap-2">
+        <button id="bottomRefreshBtn" class="btn btn-secondary flex-1" type="button"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 7v5h-5M4 17v-5h5"/><path d="M5.6 9a7 7 0 0 1 11.7-2L20 12M4 12l2.7 5a7 7 0 0 0 11.7-2"/></svg> Refresh</button>
+        <button id="addBtn" class="btn btn-primary flex-[1.5]" type="button"><span class="text-lg leading-none">＋</span> Tambah produk</button>
+      </div></div>
+      <div id="detailActions" class="hidden"><button id="productDetailEditBtn" class="btn btn-primary w-full" type="button" disabled>Edit produk</button></div>
+      <div id="formActions" class="hidden flex gap-2">
         <button id="cancelBtn" class="btn btn-secondary flex-1" type="button">Batal</button>
-        <button id="saveBtn" class="btn btn-primary flex-[1.5]" type="submit">Simpan produk</button>
-      </footer>
-    </form>
-  </section>
-
+        <button id="saveBtn" class="btn btn-primary flex-[1.5]" type="submit" form="productForm">Simpan produk</button>
+      </div>
+    </footer>
   </div>
 
   <div id="confirmModal" class="overlay" role="alertdialog" aria-modal="true" aria-labelledby="confirmTitle">
@@ -304,33 +248,18 @@
   }
   function openSheet(id) { $(id).classList.add('open'); }
   function closeSheet(id) { $(id).classList.remove('open'); }
-  function showCatalogView(){
-    $('formPage').classList.add('hidden');
-    $('formPage').class.remove('flex');
-    $('productDetailPage').classList.add('hidden');
-    $('productDetailPage').classList.remove('flex');
-    document.querySelector('.app-shell > .app-header').classList.remove('hidden');
-    document.querySelector('.app-shell > .app-main').classList.remove('hidden');
-    document.querySelector('.app-shell > .app-bottom-action').classList.remove('hidden');
+  function setRootView(view){
+    ['catalog','detail','form'].forEach(name=>{
+      $('catalogPage').classList.toggle('hidden',name!=='catalog'||view!=='catalog');
+      $('productDetailPage').classList.toggle('hidden',name!=='detail'||view!=='detail');
+      $('productForm').classList.toggle('hidden',name!=='form'||view!=='form');
+      $(name+'Header').classList.toggle('hidden',name!==view);
+      $(name+'Actions').classList.toggle('hidden',name!==view);
+    });
   }
-  function showProductDetailView(){
-    $('formPage').classList.add('hidden');
-    $('formPage').classList.remove('flex');
-    document.querySelector('.app-shell > .app-header').classList.add('hidden');
-    document.querySelector('.app-shell > .app-main').classList.add('hidden');
-    document.querySelector('.app-shell > .app-bottom-action').classList.add('hidden');
-    $('productDetailPage').classList.remove('hidden');
-    $('productDetailPage').classList.add('flex');
-  }
-  function showFormView(){
-    $('productDetailPage').classList.add('hidden');
-    $('productDetailPage').classList.remove('flex');
-    document.querySelector('.app-shell > .app-header').classList.add('hidden');
-    document.querySelector('.app-shell > .app-main').classList.add('hidden');
-    document.querySelector('.app-shell > .app-bottom-action').classList.add('hidden');
-    $('formPage').classList.remove('hidden');
-    $('formPage').classList.add('flex');
-  }
+  function showCatalogView(){setRootView('catalog');}
+  function showProductDetailView(){setRootView('detail');}
+  function showFormView(){setRootView('form');}
   const routeBase=()=>{
     const path=location.pathname;
     const markers=['/productdetailpage/','/formpage'];
