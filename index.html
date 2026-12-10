@@ -258,7 +258,7 @@
     return state.products.filter(product=>(!state.availability || String(product.availability||'').toLowerCase()===state.availability) && (!query || [product.id,product.title,product.brand,product.product_type].some(value=>String(value||'').toLowerCase().includes(query))));
   }
   function imageMarkup(product) {
-    if(product.image_link) return '<img src="'+escapeHTML(product.image_link)+'" alt="" loading="lazy" class="product-thumb" onerror="this.outerHTML=\\'<div class=&quot;product-thumb product-placeholder&quot; aria-hidden=&quot;true&quot;>▧</div>\\'">';
+    if(product.image_link) return '<img src="'+escapeHTML(product.image_link)+'" alt="" loading="lazy" class="product-thumb" onerror="this.style.display=\'none\'">';
     return '<div class="product-thumb product-placeholder" aria-hidden="true">▧</div>';
   }
   function render() {
