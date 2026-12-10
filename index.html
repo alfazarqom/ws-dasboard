@@ -377,7 +377,7 @@
     openSheet('detailModal');
   }
   function closeDetail(){closeSheet('detailModal');state.detail=null;}
-  const routeBase=()=>{const path=location.pathname;const marker='/productdetailpage/';return path.includes(marker)?path.slice(0,path.indexOf(marker)):path.replace(/\\/$/,'');};
+  const routeBase=()=>{const path=location.pathname;const marker='/productdetailpage/';const base=path.includes(marker)?path.slice(0,path.indexOf(marker)):path;return base.endsWith('/')?base.slice(0,-1):base;};
   function showCatalogView(){
     $('productDetailPage').classList.add('hidden');
     $('productDetailPage').class.remove('flex');
@@ -427,9 +427,9 @@
     if(!state.products.length)load();
   }
   function syncRoute(){
-    const match=location.pathname.match(/\\/productdetailpage\\/([^/]+)\\/?$/);
-    if(match)loadProductDetail(decodeURIComponent(match[1]));
-    else showCatalogView();
+    const parts=location.pathname.split('/').filter(Boolean);
+    const index=parts.indexOf('productdetailpage');
+    if(index>=0 && parts[index+1])loadProductDetail(decodeURIComponent(parts[index+1])); else showCatalogView();
   }
   function askDelete(id) {
     const product=state.products.find(item=>String(item.id)===String(id)); if(!product)return;
@@ -480,7 +480,7 @@
   }));
   ['productModal','detailModal','confirmModal'].forEach(id=>$(id).addEventListener('click',event=>{if(event.target===$(id)){if(id==='productModal')closeModal();else if(id==='detailModal')closeDetail();else{closeSheet(id);state.deleting=null;}}}));
   document.addEventListener('keydown',event=>{if(event.key==='Escape'){closeModal();closeDetail();closeSheet('confirmModal');state.deleting=null;}});
-  if(location.pathname.match(/\\/productdetailpage\\/([^/]+)\\/?$/)) syncRoute(); else load();
+  if(location.pathname.includes('/productdetailpage/')) syncRoute(); else load();
 })();
 </script>
 </body>
