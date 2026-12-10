@@ -88,7 +88,7 @@
           <div><h2 class="font-semibold text-white">Daftar produk</h2><p class="mt-1 text-xs muted">Data dari tabel <code class="text-mint">public.ws_produk</code></p></div>
           <div class="flex flex-col gap-2 sm:flex-row">
             <input id="searchInput" class="field sm:w-64" type="search" placeholder="Cari nama, ID, brand…">
-            <select id="availabilityFilter" class="field sm:w-40"><option value="">Semua status</option><option value="in stock">In stock</option><option value="out of stock">Out of stock</option><option value="preorder">Preorder</option></select>
+            <select id="availabilityFilter" class="field sm:w-40"><option value="">Semua status</option><option value="in_stock">In stock</option><option value="out_of_stock">Out of stock</option><option value="preorder">Preorder</option></select>
           </div>
         </div>
         <div id="loadingState" class="space-y-3 p-5"><div class="skeleton h-8 w-full"></div><div class="skeleton h-12 w-full"></div><div class="skeleton h-12 w-full"></div></div>
@@ -112,7 +112,7 @@
         <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <label class="block text-sm"><span class="mb-1.5 block font-medium">Nama produk <b class="text-rose-300">*</b></span><input id="f_title" class="field" required placeholder="Nama produk"></label>
           <label class="block text-sm"><span class="mb-1.5 block font-medium">Brand</span><input id="f_brand" class="field" placeholder="Apple"></label>
-          <label class="block text-sm"><span class="mb-1.5 block font-medium">Ketersediaan</span><select id="f_availability" class="field"><option value="">Pilih status</option><option value="in stock">In stock</option><option value="out of stock">Out of stock</option><option value="preorder">Preorder</option></select></label>
+          <label class="block text-sm"><span class="mb-1.5 block font-medium">Ketersediaan</span><select id="f_availability" class="field"><option value="in_stock">In stock</option><option value="out_of_stock">Out of stock</option><option value="preorder">Preorder</option></select></label>
           <label class="block text-sm"><span class="mb-1.5 block font-medium">Kondisi</span><select id="f_condition" class="field"><option value="">Pilih kondisi</option><option value="new">New</option><option value="refurbished">Refurbished</option><option value="used">Used</option></select></label>
           <label class="block text-sm"><span class="mb-1.5 block font-medium">Kategori</span><input id="f_product_type" class="field" placeholder="Elektronik > Smartphone"></label>
           <label class="block text-sm"><span class="mb-1.5 block font-medium">Harga</span><input id="f_price" class="field" type="number" min="0" step="0.01" placeholder="0.00"></label>
@@ -161,6 +161,7 @@
   const fields = ['title','description','availability','condition','price','sale_price','link','image_link','additional_image_link','brand','item_group_id','color','size','product_type','quantity_to_sell_on_facebook'];
   const escapeHTML = (value) => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const money = value => value == null || value === '' ? '—' : new Intl.NumberFormat('id-ID',{style:'currency',currency:'IDR',maximumFractionDigits:2}).format(Number(value));
+  const availabilityLabel = value => ({in_stock:'In stock',out_of_stock:'Out of stock',preorder:'Preorder'}[String(value||'').toLowerCase()] || value || 'Belum diatur');
   const toast = (message, error=false) => { const el=$('toast'); el.textContent=message; el.className='toast show fixed bottom-5 left-1/2 z-50 w-[calc(100%-32px)] max-w-md -translate-x-1/2 rounded-xl border px-4 py-3 text-sm shadow-soft '+(error?'border-rose-500/40 bg-[#351b29] text-rose-100':'border-emerald-500/30 bg-[#12352e] text-emerald-100'); clearTimeout(toast.timer); toast.timer=setTimeout(()=>el.classList.remove('show'),3000); };
   async function request(method='GET', {id, body, params={}}={}) {
     const url = new URL(API_URL);
@@ -177,7 +178,7 @@
     return state.products.filter(p=>(!state.availability || (p.availability||'').toLowerCase()===state.availability) && (!q || [p.id,p.title,p.brand,p.product_type].some(v=>String(v||'').toLowerCase().includes(q))));
   }
   function render() {
-    const list=filtered(), total=state.products.length, available=state.products.filter(p=>(p.availability||'').toLowerCase()==='in stock').length, out=state.products.filter(p=>(p.availability||'').toLowerCase()==='out of stock').length;
+    const list=filtered(), total=state.products.length, available=state.products.filter(p=>(p.availability||'').toLowerCase()==='in_stock').length, out=state.products.filter(p=>(p.availability||'').toLowerCase()==='out_of_stock').length;
     $('totalStat').textContent=total.toLocaleString('id-ID'); $('availableStat').textContent=available.toLocaleString('id-ID'); $('outStat').textContent=out.toLocaleString('id-ID');
     $('loadingState').classList.add('hidden'); $('errorState').classList.add('hidden');
     const pages=Math.max(1,Math.ceil(list.length/PAGE_SIZE)); state.page=Math.min(state.page,pages-1);
@@ -185,7 +186,7 @@
     $('emptyState').classList.toggle('hidden',list.length!==0);
     $('tableState').classList.toggle('hidden',list.length===0);
     $('mobileProductCards').classList.toggle('hidden',list.length===0);
-    $('mobileProductCards').innerHTML=shown.map(p=>'<article class="product-card"><div class="flex gap-3">'+(p.image_link?'<img src="'+escapeHTML(p.image_link)+'" alt="" loading="lazy" class="h-20 w-20 shrink-0 rounded-xl object-cover" onerror="this.style.display=\'none\'">':'<div class="grid h-20 w-20 shrink-0 place-items-center rounded-xl bg-white/5 text-2xl">▧</div>')+'<div class="min-w-0 flex-1"><div class="font-semibold leading-snug text-white">'+escapeHTML(p.title)+'</div><div class="mt-1 truncate font-mono text-xs muted">'+escapeHTML(p.id)+'</div><div class="mt-2 text-base font-bold text-mint">'+money(p.sale_price ?? p.price)+'</div></div></div><div class="mt-3 flex flex-wrap items-center justify-between gap-2"><span class="pill '+((p.availability||'').toLowerCase()==='out of stock'?'pill-out':'')+'">'+escapeHTML(p.availability||'Belum diatur')+'</span><span class="text-xs muted">'+escapeHTML(p.brand||'Tanpa brand')+' · Stok '+escapeHTML(p.quantity_to_sell_on_facebook??'—')+'</span></div><div class="mt-3 grid grid-cols-2 gap-2"><button data-edit="'+escapeHTML(p.id)+'" class="btn btn-muted text-sm">Edit</button><button data-delete="'+escapeHTML(p.id)+'" class="btn btn-danger text-sm">Hapus</button></div></article>').join('');
+    $('mobileProductCards').innerHTML=shown.map(p=>'<article class="product-card"><div class="flex gap-3">'+(p.image_link?'<img src="'+escapeHTML(p.image_link)+'" alt="" loading="lazy" class="h-20 w-20 shrink-0 rounded-xl object-cover" onerror="this.style.display=\'none\'">':'<div class="grid h-20 w-20 shrink-0 place-items-center rounded-xl bg-white/5 text-2xl">▧</div>')+'<div class="min-w-0 flex-1"><div class="font-semibold leading-snug text-white">'+escapeHTML(p.title)+'</div><div class="mt-1 truncate font-mono text-xs muted">'+escapeHTML(p.id)+'</div><div class="mt-2 text-base font-bold text-mint">'+money(p.sale_price ?? p.price)+'</div></div></div><div class="mt-3 flex flex-wrap items-center justify-between gap-2"><span class="pill '+((p.availability||'').toLowerCase()==='out of stock'?'pill-out':'')+'">'+escapeHTML(availabilityLabel(p.availability))+'</span><span class="text-xs muted">'+escapeHTML(p.brand||'Tanpa brand')+' · Stok '+escapeHTML(p.quantity_to_sell_on_facebook??'—')+'</span></div><div class="mt-3 grid grid-cols-2 gap-2"><button data-edit="'+escapeHTML(p.id)+'" class="btn btn-muted text-sm">Edit</button><button data-delete="'+escapeHTML(p.id)+'" class="btn btn-danger text-sm">Hapus</button></div></article>').join('');
     $('tableFooter').classList.toggle('hidden',list.length===0);
     $('resultCount').textContent='Menampilkan '+(list.length?start+1:0)+'–'+Math.min(start+PAGE_SIZE,list.length)+' dari '+list.length+' produk';
     $('pageLabel').textContent=(state.page+1)+' / '+pages; $('prevBtn').disabled=state.page===0; $('nextBtn').disabled=state.page>=pages-1;
@@ -201,6 +202,7 @@
     ['image_link','additional_image_link'].forEach(key=>{const preview=$('preview_'+key); preview.src=product?.[key]||''; preview.classList.toggle('hidden',!product?.[key]);});
     $('modalTitle').textContent=product?'Edit produk':'Tambah produk'; $('saveBtn').textContent=product?'Simpan perubahan':'Simpan produk';
     fields.forEach(key=>{ const el=$('f_'+key); if(el) el.value=product?.[key]??''; });
+    if(!product){ $('f_availability').value='in_stock'; $('f_condition').value='new'; }
     $('formError').classList.add('hidden'); $('productModal').classList.add('open'); document.body.style.overflow='hidden';
     setTimeout(()=>$('f_title').focus(),50);
   }
