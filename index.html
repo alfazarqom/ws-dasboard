@@ -168,76 +168,69 @@
     </footer>
   </div>
 
-  <div id="productModal" class="overlay" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
-    <div class="sheet">
-      <div class="sheet-header"><div><h2 id="modalTitle" class="font-bold">Tambah produk</h2><p class="mt-0.5 text-xs muted">Lengkapi informasi produk.</p></div><button id="closeModalBtn" class="icon-btn text-xl" type="button" aria-label="Tutup">×</button></div>
-      <form id="productForm" class="contents">
-        <div class="sheet-body space-y-4">
-          <input id="originalId" type="hidden">
-          <section class="form-section space-y-3">
-            <div><h3 class="section-title">Informasi Produk</h3><p class="mt-0.5 text-xs muted">Nama dan identitas produk.</p></div>
-            <label><span class="field-label">Nama produk <b class="text-rose-600">*</b></span><input id="f_title" class="field" required maxlength="255" placeholder="Masukkan nama produk"></label>
-            <label><span class="field-label">Deskripsi</span><textarea id="f_description" class="field" rows="4" placeholder="Deskripsikan produk…"></textarea></label>
-            <label><span class="field-label">Merek</span><input id="f_brand" class="field" placeholder="Nama merek"></label>
-          </section>
-
-          <section class="form-section space-y-3">
-            <div><h3 class="section-title">Harga</h3><p class="mt-0.5 text-xs muted">Atur harga normal dan harga promo.</p></div>
-            <label><span class="field-label">Harga</span><input id="f_price" class="field" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0"></label>
-            <label><span class="field-label">Harga diskon</span><input id="f_sale_price" class="field" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Opsional"></label>
-          </section>
-
-          <section class="form-section space-y-3">
-            <div><h3 class="section-title">Foto Produk</h3><p class="mt-0.5 text-xs muted">JPEG, PNG, atau WebP. Maksimal 5 MB per gambar.</p></div>
-            <div class="upload-box">
-              <label class="field-label" for="upload_image_link">Foto utama</label>
-              <img id="preview_image_link" class="upload-preview hidden" alt="Preview foto utama">
-              <input id="f_image_link" class="field" type="url" placeholder="URL foto utama (opsional)">
-              <input id="upload_image_link" class="mt-2 block w-full text-xs text-slate-600" type="file" accept="image/jpeg,image/png,image/webp">
-              <p id="uploadStatus_image_link" class="mt-1 text-[11px] muted">Pilih gambar untuk mengunggah ke bucket ws.</p>
-            </div>
-            <div class="upload-box">
-              <label class="field-label" for="upload_additional_image_link">Foto tambahan</label>
-              <img id="preview_additional_image_link" class="upload-preview hidden" alt="Preview foto tambahan">
-              <input id="f_additional_image_link" class="field" type="url" placeholder="URL foto tambahan (opsional)">
-              <input id="upload_additional_image_link" class="mt-2 block w-full text-xs text-slate-600" type="file" accept="image/jpeg,image/png,image/webp">
-              <p id="uploadStatus_additional_image_link" class="mt-1 text-[11px] muted">Pilih gambar tambahan jika diperlukan.</p>
-            </div>
-          </section>
-
-          <section class="form-section space-y-3">
-            <div><h3 class="section-title">Kategori dan Varian</h3><p class="mt-0.5 text-xs muted">Kategori produk dan kelompok variasi.</p></div>
-            <label><span class="field-label">Kategori</span><input id="f_product_type" class="field" placeholder="Contoh: Elektronik / Pakaian"></label>
-            <label><span class="field-label">Variant Group</span><input id="f_item_group_id" class="field" placeholder="ID kelompok varian"></label>
-            <label><span class="field-label">Warna</span><input id="f_color" class="field" placeholder="Warna produk"></label>
-            <label><span class="field-label">Ukuran</span><input id="f_size" class="field" placeholder="Ukuran / kapasitas"></label>
-          </section>
-
-          <section class="form-section space-y-3">
-            <div><h3 class="section-title">Inventori dan Status</h3><p class="mt-0.5 text-xs muted">Ketersediaan dan jumlah stok.</p></div>
-            <label><span class="field-label">Ketersediaan</span><select id="f_availability" class="field"><option value="in_stock">In stock</option><option value="out_of_stock">Out of stock</option></select></label>
-            <label><span class="field-label">Kondisi</span><select id="f_condition" class="field"><option value="new">New</option><option value="refurbished">Refurbished</option><option value="used">Used</option></select></label>
-            <label><span class="field-label">Jumlah stok Facebook</span><input id="f_quantity_to_sell_on_facebook" class="field" type="number" min="0" step="1" inputmode="numeric" placeholder="0"></label>
-          </section>
-
-          <section class="form-section space-y-3">
-            <div><h3 class="section-title">Informasi Tambahan</h3></div>
-            <label><span class="field-label">Link produk</span><input id="f_link" class="field" type="url" placeholder="https://…"></label>
-          </section>
-          <div id="formError" class="hidden rounded-xl border border-rose-200 bg-rose-50 px-3 py-2.5 text-sm text-rose-700" role="alert"></div>
-        </div>
-        <div class="sheet-footer"><button id="cancelBtn" class="btn btn-secondary flex-1" type="button">Batal</button><button id="saveBtn" class="btn btn-primary flex-[1.5]" type="submit">Simpan produk</button></div>
-      </form>
-    </div>
-  </div>
-
-  <div id="detailModal" class="overlay" role="dialog" aria-modal="true" aria-labelledby="detailTitle">
-    <div class="sheet">
-      <div class="sheet-header"><div><h2 id="detailTitle" class="font-bold">Detail produk</h2><p class="mt-0.5 text-xs muted">Informasi lengkap produk.</p></div><button id="closeDetailBtn" class="icon-btn text-xl" type="button" aria-label="Tutup">×</button></div>
-      <div id="detailContent" class="sheet-body"></div>
-      <div class="sheet-footer"><button id="detailCloseBtn" class="btn btn-secondary flex-1" type="button">Tutup</button><button id="detailEditBtn" class="btn btn-primary flex-[1.5]" type="button">Edit produk</button></div>
-    </div>
-  </div>
+  <section id="formPage" class="hidden flex-1 flex-col">
+    <header class="app-header">
+      <div class="flex items-center gap-3 px-4 py-3.5">
+        <button id="formBackBtn" class="icon-btn" type="button" aria-label="Kembali">‹</button>
+        <div class="min-w-0"><p id="modalTitle" class="text-sm font-bold">Tambah produk</p><p class="text-xs muted">Formulir pengelolaan produk</p></div>
+      </div>
+    </header>
+    <form id="productForm" class="flex min-h-0 flex-1 flex-col">
+      <main class="app-main space-y-4">
+        <input id="originalId" type="hidden">
+        <section class="form-section space-y-3">
+          <div><h3 class="section-title">Informasi Produk</h3><p class="mt-0.5 text-xs muted">Nama dan identitas produk.</p></div>
+          <label><span class="field-label">Nama produk <b class="text-rose-600">*</b></span><input id="f_title" class="field" required maxlength="255" placeholder="Masukkan nama produk"></label>
+          <label><span class="field-label">Deskripsi</span><textarea id="f_description" class="field" rows="4" placeholder="Deskripsikan produk…"></textarea></label>
+          <label><span class="field-label">Merek</span><input id="f_brand" class="field" placeholder="Nama merek"></label>
+        </section>
+        <section class="form-section space-y-3">
+          <div><h3 class="section-title">Harga</h3><p class="mt-0.5 text-xs muted">Atur harga normal dan harga promo.</p></div>
+          <label><span class="field-label">Harga</span><input id="f_price" class="field" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0"></label>
+          <label><span class="field-label">Harga diskon</span><input id="f_sale_price" class="field" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Opsional"></label>
+        </section>
+        <section class="form-section space-y-3">
+          <div><h3 class="section-title">Foto Produk</h3><p class="mt-0.5 text-xs muted">JPEG, PNG, atau WebP. Maksimal 5 MB per gambar.</p></div>
+          <div class="upload-box">
+            <label class="field-label" for="upload_image_link">Foto utama</label>
+            <img id="preview_image_link" class="upload-preview hidden" alt="Preview foto utama">
+            <input id="f_image_link" class="field" type="url" placeholder="URL foto utama (opsional)">
+            <input id="upload_image_link" class="mt-2 block w-full text-xs text-slate-600" type="file" accept="image/jpeg,image/png,image/webp">
+            <p id="uploadStatus_image_link" class="mt-1 text-[11px] muted">Pilih gambar untuk mengunggah ke bucket ws.</p>
+          </div>
+          <div class="upload-box">
+            <label class="field-label" for="upload_additional_image_link">Foto tambahan</label>
+            <img id="preview_additional_image_link" class="upload-preview hidden" alt="Preview foto tambahan">
+            <input id="f_additional_image_link" class="field" type="url" placeholder="URL foto tambahan (opsional)">
+            <input id="upload_additional_image_link" class="mt-2 block w-full text-xs text-slate-600" type="file" accept="image/jpeg,image/png,image/webp">
+            <p id="uploadStatus_additional_image_link" class="mt-1 text-[11px] muted">Pilih gambar tambahan jika diperlukan.</p>
+          </div>
+        </section>
+        <section class="form-section space-y-3">
+          <div><h3 class="section-title">Kategori dan Varian</h3><p class="mt-0.5 text-xs muted">Kategori produk dan kelompok variasi.</p></div>
+          <label><span class="field-label">Kategori</span><input id="f_product_type" class="field" placeholder="Contoh: Elektronik / Pakaian"></label>
+          <label><span class="field-label">Variant Group</span><input id="f_item_group_id" class="field" placeholder="ID kelompok varian"></label>
+          <label><span class="field-label">Warna</span><input id="f_color" class="field" placeholder="Warna produk"></label>
+          <label><span class="field-label">Ukuran</span><input id="f_size" class="field" placeholder="Ukuran / kapasitas"></label>
+        </section>
+        <section class="form-section space-y-3">
+          <div><h3 class="section-title">Inventori dan Status</h3><p class="mt-0.5 text-xs muted">Ketersediaan dan jumlah stok.</p></div>
+          <label><span class="field-label">Ketersediaan</span><select id="f_availability" class="field"><option value="in_stock">In stock</option><option value="out_of_stock">Out of stock</option></select></label>
+          <label><span class="field-label">Kondisi</span><select id="f_condition" class="field"><option value="new">New</option><option value="refurbished">Refurbished</option><option value="used">Used</option></select></label>
+          <label><span class="field-label">Jumlah stok Facebook</span><input id="f_quantity_to_sell_on_facebook" class="field" type="number" min="0" step="1" inputmode="numeric" placeholder="0"></label>
+        </section>
+        <section class="form-section space-y-3">
+          <div><h3 class="section-title">Informasi Tambahan</h3></div>
+          <label><span class="field-label">Link produk</span><input id="f_link" class="field" type="url" placeholder="https://…"></label>
+        </section>
+        <div id="formError" class="hidden rounded-xl border border-rose-200 bg-rose-50 px-3 py-2.5 text-sm text-rose-700" role="alert"></div>
+      </main>
+      <footer class="app-bottom-action flex gap-2">
+        <button id="cancelBtn" class="btn btn-secondary flex-1" type="button">Batal</button>
+        <button id="saveBtn" class="btn btn-primary flex-[1.5]" type="submit">Simpan produk</button>
+      </footer>
+    </form>
+  </section>
 
   <div id="confirmModal" class="overlay" role="alertdialog" aria-modal="true" aria-labelledby="confirmTitle">
     <div class="sheet p-5">
@@ -294,7 +287,7 @@
     $('pagination').classList.toggle('hidden',list.length<=PAGE_SIZE);
     $('pagination').classList.toggle('flex',list.length>PAGE_SIZE);
     $('resultCount').textContent=list.length+' produk';
-    $('productList').innerHTML=shown.map(product=>'<article class="card product-card"><button type="button" class="flex w-full min-w-0 gap-3 text-left" data-detail="'+escapeHTML(product.id)+'">'+imageMarkup(product)+'<span class="min-w-0 flex-1"><span class="block line-clamp-2 text-sm font-semibold leading-snug">'+escapeHTML(product.title||'Tanpa nama')+'</span><span class="mt-1 block truncate text-[11px] muted">'+escapeHTML(product.brand||'Tanpa merek')+(product.product_type?' · '+escapeHTML(product.product_type):'')+'</span><span class="mt-2 block text-base font-bold text-emerald-700">'+money(product.sale_price ?? product.price)+'</span>'+(String(product.availability||'').toLowerCase()!=='in_stock'?'<span class="mt-2 inline-flex status '+statusClass(product.availability)+'">'+escapeHTML(availabilityLabel(product.availability))+'</span>':'')+'</span><span class="self-start text-slate-400" aria-hidden="true">›</span></button><div class="mt-3 grid grid-cols-2 gap-2 border-t border-slate-100 pt-3"><button type="button" data-edit="'+escapeHTML(product.id)+'" class="btn btn-secondary">Edit</button><button type="button" data-delete="'+escapeHTML(product.id)+'" class="btn btn-outline text-rose-700">Hapus</button></div></article>').join('');
+    $('productList').innerHTML=shown.map(product=>'<article class="card product-card"><div class="flex w-full min-w-0 gap-3">'+imageMarkup(product)+'<span class="min-w-0 flex-1"><span class="block line-clamp-2 text-sm font-semibold leading-snug">'+escapeHTML(product.title||'Tanpa nama')+'</span><span class="mt-1 block truncate text-[11px] muted">'+escapeHTML(product.brand||'Tanpa merek')+(product.product_type?' · '+escapeHTML(product.product_type):'')+'</span><span class="mt-2 block text-base font-bold text-emerald-700">'+money(product.sale_price ?? product.price)+'</span>'+(String(product.availability||'').toLowerCase()!=='in_stock'?'<span class="mt-2 inline-flex status '+statusClass(product.availability)+'">'+escapeHTML(availabilityLabel(product.availability))+'</span>':'')+'</span></div><div class="mt-3 grid grid-cols-2 gap-2 border-t border-slate-100 pt-3"><button type="button" data-edit="'+escapeHTML(product.id)+'" class="btn btn-secondary">Edit</button><button type="button" data-delete="'+escapeHTML(product.id)+'" class="btn btn-outline text-rose-700">Hapus</button></div></article>').join('');
     $('pageLabel').textContent='Halaman '+(state.page+1)+' dari '+pages;
     $('prevBtn').disabled=state.page===0; $('nextBtn').disabled=state.page>=pages-1;
     document.querySelectorAll('[data-filter]').forEach(button=>button.classList.toggle('active',button.dataset.filter===state.availability));
@@ -311,20 +304,83 @@
   }
   function openSheet(id) { $(id).classList.add('open'); }
   function closeSheet(id) { $(id).classList.remove('open'); }
-  function openModal(product=null) {
-    state.editing=!!product; state.imageFiles={}; $('productForm').reset(); $('originalId').value=product?.id||'';
+  function showCatalogView(){
+    $('formPage').classList.add('hidden');
+    $('formPage').class.remove('flex');
+    $('productDetailPage').classList.add('hidden');
+    $('productDetailPage').classList.remove('flex');
+    document.querySelector('.app-shell > .app-header').classList.remove('hidden');
+    document.querySelector('.app-shell > .app-main').classList.remove('hidden');
+    document.querySelector('.app-shell > .app-bottom-action').classList.remove('hidden');
+  }
+  function showProductDetailView(){
+    $('formPage').classList.add('hidden');
+    $('formPage').classList.remove('flex');
+    document.querySelector('.app-shell > .app-header').classList.add('hidden');
+    document.querySelector('.app-shell > .app-main').classList.add('hidden');
+    document.querySelector('.app-shell > .app-bottom-action').classList.add('hidden');
+    $('productDetailPage').classList.remove('hidden');
+    $('productDetailPage').classList.add('flex');
+  }
+  function showFormView(){
+    $('productDetailPage').classList.add('hidden');
+    $('productDetailPage').classList.remove('flex');
+    document.querySelector('.app-shell > .app-header').classList.add('hidden');
+    document.querySelector('.app-shell > .app-main').classList.add('hidden');
+    document.querySelector('.app-shell > .app-bottom-action').classList.add('hidden');
+    $('formPage').classList.remove('hidden');
+    $('formPage').classList.add('flex');
+  }
+  const routeBase=()=>{
+    const path=location.pathname;
+    const markers=['/productdetailpage/','/formpage'];
+    const indexes=markers.map(marker=>path.indexOf(marker)).filter(index=>index>=0);
+    const base=indexes.length?path.slice(0,Math.min(...indexes)):path;
+    return base.endsWith('/')?base.slice(0,-1):base;
+  };
+  function navigateToCatalog(){
+    history.pushState({},'',routeBase()+'/');
+    showCatalogView();
+    if(!state.products.length)load();
+  }
+  function navigateToForm(id=null, product=null){
+    const target=routeBase()+'/formpage'+(id?'/'+encodeURIComponent(String(id)):'');
+    history.pushState({formProductId:id?String(id):null},'',target);
+    loadFormPage(id,product);
+  }
+  async function loadFormPage(id=null,knownProduct=null){
+    showFormView();
+    $('productForm').reset();
+    $('formError').classList.add('hidden');
+    let product=knownProduct||null;
+    if(id&&!product){
+      product=state.products.find(item=>String(item.id)===String(id))||null;
+      if(!product){
+        try{const result=await request('GET',{id});product=Array.isArray(result.data)?result.data[0]:result.data;}
+        catch(error){$('formError').textContent=error.message;$('formError').classList.remove('hidden');return;}
+      }
+      if(!product||String(product.id)!==String(id)){
+        $('formError').textContent='Produk yang akan diedit tidak ditemukan.';
+        $('formError').classList.remove('hidden');return;
+      }
+    }
+    state.editing=!!product;
+    state.imageFiles={};
+    $('originalId').value=product?.id||'';
     ['image_link','additional_image_link'].forEach(key=>{
-      const preview=$('preview_'+key), upload=$('upload_'+key), status=$('uploadStatus_'+key);
-      preview.src=product?.[key]||''; preview.classList.toggle('hidden',!product?.[key]); upload.value=''; status.textContent='Pilih gambar untuk mengunggah ke bucket ws.';
+      const preview=$('preview_'+key),upload=$('upload_'+key),status=$('uploadStatus_'+key);
+      preview.src=product?.[key]||'';
+      preview.classList.toggle('hidden',!product?.[key]);
+      upload.value='';
+      status.textContent='Pilih gambar untuk mengunggah ke bucket ws.';
     });
-    fields.forEach(key=>{const element=$('f_'+key); if(element) element.value=product?.[key]??'';});
+    fields.forEach(key=>{const element=$('f_'+key);if(element)element.value=product?.[key]??'';});
     if(!product){$('f_availability').value='in_stock';$('f_condition').value='new';}
     $('modalTitle').textContent=product?'Edit produk':'Tambah produk';
     $('saveBtn').textContent=product?'Simpan perubahan':'Simpan produk';
-    $('formError').classList.add('hidden'); closeSheet('detailModal'); openSheet('productModal');
     $('f_title').focus({preventScroll:true});
   }
-  function closeModal(){closeSheet('productModal');}
+  function closeForm(){navigateToCatalog();}
   async function uploadImage(productId,field,file) {
     const url=new URL(API_URL); url.searchParams.set('action','upload'); url.searchParams.set('id',productId); url.searchParams.set('field',field);
     const form=new FormData(); form.append('file',file);
@@ -354,7 +410,7 @@
         const file=state.imageFiles[field];
         if(file){$('uploadStatus_'+field).textContent='Mengunggah…';await uploadImage(productId,field,file);}
       }
-      closeModal(); toast('Produk berhasil disimpan.'); if(location.pathname.includes('/productdetailpage/')) await loadProductDetail(originalId); else await load();
+      toast('Produk berhasil disimpan.'); history.replaceState({},'',routeBase()+'/'); showCatalogView(); await load();
     } catch(error) {
       $('formError').textContent=error.message; $('formError').classList.remove('hidden');
     } finally {
@@ -371,27 +427,6 @@
     const inventoryRows=(availabilityValue && availabilityValue!=='in_stock' ? detailRow('Ketersediaan',availabilityLabel(product.availability)) : '')+(conditionValue && conditionValue!=='new' ? detailRow('Kondisi',product.condition) : '')+detailRow('Stok Facebook',product.quantity_to_sell_on_facebook);
     return '<div class="mb-5">'+photo+extra+'</div><div class="mb-4">'+availabilityBadge+'<h3 class="mt-2 text-xl font-bold">'+escapeHTML(product.title||'Tanpa nama')+'</h3><p class="mt-1 text-sm muted">'+escapeHTML(product.brand||'Tanpa merek')+'</p><p class="mt-3 text-2xl font-bold text-emerald-700">'+money(product.sale_price??product.price)+'</p>'+(product.sale_price!=null?'<p class="text-sm muted line-through">'+money(product.price)+'</p>':'')+'</div><section class="card mb-3 p-4"><h4 class="section-title mb-2">Informasi Produk</h4>'+detailRow('ID Produk',product.id)+detailRow('Merek',product.brand)+detailRow('Deskripsi',product.description)+'</section><section class="card mb-3 p-4"><h4 class="section-title mb-2">Kategori dan Varian</h4>'+detailRow('Kategori',product.product_type)+detailRow('Warna',product.color)+detailRow('Ukuran',product.size)+'</section><section class="card mb-3 p-4"><h4 class="section-title mb-2">Inventori</h4>'+inventoryRows+'</section><section class="card p-4"><h4 class="section-title mb-2">Informasi Tambahan</h4>'+detailRow('Link Produk',product.link)+'</section>';
   }
-  function openDetail(product) {
-    state.detail=product;
-    $('detailContent').innerHTML=detailMarkup(product);
-    openSheet('detailModal');
-  }
-  function closeDetail(){closeSheet('detailModal');state.detail=null;}
-  const routeBase=()=>{const path=location.pathname;const marker='/productdetailpage/';const base=path.includes(marker)?path.slice(0,path.indexOf(marker)):path;return base.endsWith('/')?base.slice(0,-1):base;};
-  function showCatalogView(){
-    $('productDetailPage').classList.add('hidden');
-    $('productDetailPage').class.remove('flex');
-    document.querySelector('.app-shell > .app-header').classList.remove('hidden');
-    document.querySelector('.app-shell > .app-main').classList.remove('hidden');
-    document.querySelector('.app-shell > .app-bottom-action').classList.remove('hidden');
-  }
-  function showProductDetailView(){
-    document.querySelector('.app-shell > .app-header').classList.add('hidden');
-    document.querySelector('.app-shell > .app-main').classList.add('hidden');
-    document.querySelector('.app-shell > .app-bottom-action').classList.add('hidden');
-    $('productDetailPage').classList.remove('hidden');
-    $('productDetailPage').classList.add('flex');
-  }
   async function loadProductDetail(id){
     showProductDetailView();
     $('productDetailLoading').classList.remove('hidden');
@@ -402,7 +437,7 @@
     try{
       const result=await request('GET',{id});
       const product=Array.isArray(result.data)?result.data[0]:result.data;
-      if(!product||String(product.id)!==String(id)) throw new Error('Produk dengan ID tersebut tidak ditemukan.');
+      if(!product||String(product.id)!==String(id))throw new Error('Produk dengan ID tersebut tidak ditemukan.');
       state.detail=product;
       $('productDetailContent').innerHTML=detailMarkup(product);
       $('productDetailContent').classList.remove('hidden');
@@ -415,21 +450,13 @@
       $('productDetailError').classList.remove('hidden');
     }
   }
-  function navigateToProduct(id){
-    const target=routeBase()+'/productdetailpage/'+encodeURIComponent(String(id));
-    history.pushState({productDetailId:String(id)},'',target);
-    loadProductDetail(String(id));
-  }
-  function navigateToCatalog(){
-    const target=routeBase()+'/';
-    history.pushState({},'',target);
-    showCatalogView();
-    if(!state.products.length)load();
-  }
   function syncRoute(){
     const parts=location.pathname.split('/').filter(Boolean);
-    const index=parts.indexOf('productdetailpage');
-    if(index>=0 && parts[index+1])loadProductDetail(decodeURIComponent(parts[index+1])); else showCatalogView();
+    const detailIndex=parts.indexOf('productdetailpage');
+    const formIndex=parts.indexOf('formpage');
+    if(detailIndex>=0&&parts[detailIndex+1]){loadProductDetail(decodeURIComponent(parts[detailIndex+1]));return;}
+    if(formIndex>=0){loadFormPage(parts[formIndex+1]?decodeURIComponent(parts[formIndex+1]):null);return;}
+    showCatalogView();
   }
   function askDelete(id) {
     const product=state.products.find(item=>String(item.id)===String(id)); if(!product)return;
@@ -443,20 +470,17 @@
     finally{state.busy=false;$('deleteBtn').disabled=false;$('deleteBtn').textContent='Ya, hapus';}
   }
 
-  $('addBtn').addEventListener('click',()=>openModal());
-  $('emptyAddBtn').addEventListener('click',()=>openModal());
+  $('addBtn').addEventListener('click',()=>navigateToForm());
+  $('emptyAddBtn').addEventListener('click',()=>navigateToForm());
   $('refreshBtn').addEventListener('click',load);
   $('bottomRefreshBtn').addEventListener('click',load);
   $('retryBtn').addEventListener('click',load);
-  $('closeModalBtn').addEventListener('click',closeModal);
-  $('cancelBtn').addEventListener('click',closeModal);
+  $('formBackBtn').addEventListener('click',navigateToCatalog);
+  $('cancelBtn').addEventListener('click',navigateToCatalog);
   $('productForm').addEventListener('submit',save);
-  $('closeDetailBtn').addEventListener('click',closeDetail);
-  $('detailCloseBtn').addEventListener('click',closeDetail);
-  $('detailEditBtn').addEventListener('click',()=>{const product=state.detail;if(product)openModal(product);});
   $('detailBackBtn').addEventListener('click',navigateToCatalog);
   $('detailBackErrorBtn').addEventListener('click',navigateToCatalog);
-  $('productDetailEditBtn').addEventListener('click',()=>{const product=state.detail;if(product)openModal(product);});
+  $('productDetailEditBtn').addEventListener('click',()=>{const product=state.detail;if(product)navigateToForm(product.id,product);});
   window.addEventListener('popstate',syncRoute);
   $('keepBtn').addEventListener('click',()=>{closeSheet('confirmModal');state.deleting=null;});
   $('deleteBtn').addEventListener('click',deleteProduct);
@@ -465,9 +489,8 @@
   $('prevBtn').addEventListener('click',()=>{state.page=Math.max(0,state.page-1);render();});
   $('nextBtn').addEventListener('click',()=>{state.page++;render();});
   $('productList').addEventListener('click',event=>{
-    const detail=event.target.closest('[data-detail]'), edit=event.target.closest('[data-edit]'), del=event.target.closest('[data-delete]');
-    if(detail){navigateToProduct(detail.dataset.detail);}
-    if(edit){const product=state.products.find(item=>String(item.id)===edit.dataset.edit);if(product)openModal(product);}
+    const edit=event.target.closest('[data-edit]'),del=event.target.closest('[data-delete]');
+    if(edit){const product=state.products.find(item=>String(item.id)===edit.dataset.edit);if(product)navigateToForm(product.id,product);}
     if(del)askDelete(del.dataset.delete);
   });
   ['image_link','additional_image_link'].forEach(field=>$('upload_'+field).addEventListener('change',event=>{
@@ -478,9 +501,10 @@
     const preview=$('preview_'+field);preview.src=URL.createObjectURL(file);preview.classList.remove('hidden');
     $('uploadStatus_'+field).textContent=file.name+' · siap diunggah';
   }));
-  ['productModal','detailModal','confirmModal'].forEach(id=>$(id).addEventListener('click',event=>{if(event.target===$(id)){if(id==='productModal')closeModal();else if(id==='detailModal')closeDetail();else{closeSheet(id);state.deleting=null;}}}));
-  document.addEventListener('keydown',event=>{if(event.key==='Escape'){closeModal();closeDetail();closeSheet('confirmModal');state.deleting=null;}});
-  if(location.pathname.includes('/productdetailpage/')) syncRoute(); else load();
+  $('confirmModal').addEventListener('click',event=>{if(event.target===$('confirmModal')){closeSheet('confirmModal');state.deleting=null;}});
+  document.addEventListener('keydown',event=>{if(event.key==='Escape'){closeSheet('confirmModal');state.deleting=null;}});
+  window.addEventListener('popstate',syncRoute);
+  if(location.pathname.includes('/productdetailpage/')||location.pathname.includes('/formpage'))syncRoute();else load();
 })();
 </script>
 </body>
