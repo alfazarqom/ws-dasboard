@@ -106,7 +106,7 @@
       brand:{type:"text",label:"Brand",required:false,value:""},
       item_group_id:{type:"text",label:"Item Group ID",required:false,value:""},
       product_type:{type:"text",label:"Kategori Produk",required:false,value:""},
-      quantity_to_sell_on_facebook:{type:"number",label:"Jumlah Stok",required:false,value:0},
+      quantity_to_sell_on_facebook:{type:"number",label:"Jumlah Stok",required:false,value:57},
       shop_id:{type:"text",label:"Shop ID",required:false,value:""},
       additional_image_link:{type:"array",item_type:"url",label:"Gambar Tambahan Produk",required:false,value:[]},
       variants:{type:"array",label:"Varian Produk",required:true,multiple:true,fields:{
@@ -325,7 +325,7 @@
     main.querySelectorAll("[data-remove-variant]").forEach(btn=>btn.addEventListener("click",()=>{currentProduct.variants.splice(Number(btn.dataset.removeVariant),1);if(!currentProduct.variants.length)currentProduct.variants.push(createEmptyVariant());syncGeneratedIds();renderEditor();}));
     main.querySelectorAll("[data-path]").forEach(input=>input.addEventListener("input",()=>{
       setPath(currentProduct,input.dataset.path,input.type==="number"?(input.value===""?0:Number(input.value)):input.value);
-      if(input.dataset.path==="title"||/^variants\\.\\d+\\.(color|size)$/.test(input.dataset.path)){
+      if(input.dataset.path==="title"||/^variants\.\d+\.(color|size)$/.test(input.dataset.path)){
         syncGeneratedIds();
         main.querySelectorAll("[data-variant-id]").forEach(node=>{const i=Number(node.dataset.variantId);node.textContent=currentProduct.variants[i]?.id||"";});
         const groupPreview=$("groupIdPreview");if(groupPreview)groupPreview.textContent="Item Group ID: "+(currentProduct.variants.length>1?currentProduct.item_group_id:"—");
@@ -429,12 +429,13 @@
     const file=input.files&&input.files[0];if(!file)return;
     if(!["image/jpeg","image/png","image/webp"].includes(file.type)){showToast("Format gambar harus JPEG, PNG, atau WebP.","error");input.value="";return;}
     if(file.size>5*1024*1024){showToast("Ukuran gambar maksimal 5 MB.","error");input.value="";return;}
-    if(!currentId){showToast("Simpan produk terlebih dahulu sebelum upload gambar.","error");input.value="";return;}
     const path=input.dataset.uploadPath;const parts=path.split(".");const field=parts[parts.length-1];
+    const variantIndex=Number(parts[1]);const targetId=currentIds[variantIndex];
+    if(!targetId){showToast("Simpan produk terlebih dahulu sebelum upload gambar variant.","error");input.value="";return;}
     if(field!=="image_link"){showToast("Upload langsung hanya tersedia untuk gambar variant utama. Gambar tambahan dapat dimasukkan melalui URL.","error");input.value="";return;}
     try{
       const form=new FormData();form.append("file",file);
-      const result=await api("?action=upload&id="+encodeURIComponent(currentId)+"&field=image_link",{method:"POST",body:form});
+      const result=await api("?action=upload&id="+encodeURIComponent(targetId)+"&field=image_link",{method:"POST",body:form});
       const url=result.publicUrl||result.data&&result.data.image_link||"";
       if(!url)throw new Error("Upload berhasil tetapi URL gambar tidak ditemukan.");
       setPath(currentProduct,path,url);renderEditor();showToast("Gambar berhasil diunggah.","success");
