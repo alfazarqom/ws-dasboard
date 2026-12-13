@@ -245,7 +245,8 @@
   }
   function renderArray(key,def,values,path){
     const list=normalizeArray(values);
-    return '<div class="field-group"><div class="section-title"><label class="field-label" style="margin:0">'+esc(def.label||key)+(def.required?'<span class="required"> *</span>':"")+'</label><button class="btn btn-outline btn-small" data-add-array="'+esc(path)+'">＋ Tambah URL</button></div><div class="array-list">'+(list.length?list.map((url,i)=>'<div class="array-item"><input class="field" type="url" data-array-path="'+esc(path)+'" data-index="'+i+'" value="'+esc(url)+'" placeholder="https://…"><button class="icon-btn" data-remove-array="'+esc(path)+'" data-index="'+i+'" aria-label="Hapus URL">×</button></div>').join(""):'<div class="small muted">Belum ada gambar tambahan.</div>')+'</div></div>';
+    const upload=path==="additional_image_link"?'<label class="btn btn-secondary btn-small" for="array_upload_file">Upload gambar</label><input class="hidden" id="array_upload_file" type="file" accept="image/jpeg,image/png,image/webp" data-upload-array="'+esc(path)+'">':"";
+    return '<div class="field-group"><div class="section-title"><label class="field-label" style="margin:0">'+esc(def.label||key)+(def.required?'<span class="required"> *</span>':"")+'</label><div class="row"><button class="btn btn-outline btn-small" data-add-array="'+esc(path)+'">＋ URL</button>'+upload+'</div></div><div class="array-list">'+(list.length?list.map((url,i)=>'<div class="array-item"><input class="field" type="url" data-array-path="'+esc(path)+'" data-index="'+i+'" value="'+esc(url)+'" placeholder="https://…"><button class="icon-btn" data-remove-array="'+esc(path)+'" data-index="'+i+'" aria-label="Hapus URL">×</button></div>').join(""):'<div class="small muted">Belum ada gambar tambahan.</div>')+'</div></div>';
   }
   function renderVariant(variant,index){
     const fields=productSchema.variants.fields;
@@ -282,6 +283,7 @@
     main.querySelectorAll("[data-add-array]").forEach(btn=>btn.addEventListener("click",()=>{getPath(currentProduct,btn.dataset.addArray).push("");renderEditor();}));
     main.querySelectorAll("[data-remove-array]").forEach(btn=>btn.addEventListener("click",()=>{getPath(currentProduct,btn.dataset.removeArray).splice(Number(btn.dataset.index),1);renderEditor();}));
     main.querySelectorAll("[data-upload-path]").forEach(input=>input.addEventListener("change",()=>uploadImage(input)));
+    main.querySelectorAll("[data-upload-array]").forEach(input=>input.addEventListener("change",()=>uploadArrayImage(input)));
     $("toggleJson").addEventListener("click",()=>{const panel=$("jsonTools");panel.classList.toggle("hidden");$("toggleJson").textContent=panel.classList.contains("hidden")?"Tampilkan JSON":"Sembunyikan JSON";if(!panel.classList.contains("hidden"))updateJsonIfVisible();});
     $("copyJson").addEventListener("click",async()=>{try{await navigator.clipboard.writeText(JSON.stringify(toOutput(),null,2));showToast("JSON disalin.","success");}catch(_){showToast("Tidak dapat mengakses clipboard.","error");}});
     $("downloadJson").addEventListener("click",downloadJson);
@@ -318,7 +320,11 @@
     if(currentProduct.variants[0]&&String(currentProduct.variants[0].id||"").trim())errors.push("Variant ID belum didukung oleh API saat ini.");
     const link=currentProduct.link;if(link&&!isValidUrl(link))errors.push("Link Produk harus berupa URL yang valid.");
     currentProduct.additional_image_link.forEach((url,i)=>{if(url&&!isValidUrl(url))errors.push("URL gambar tambahan produk ke-"+(i+1)+" tidak valid.");});
-    currentProduct.variants.forEach((v,i)=>{(v.additional_image_link||[]).forEach((url,j)=>{if(url&&!isValidUrl(url))errors.push("URL gambar tambahan variant "+(i+1)+" ke-"+(j+1)+" tidak valid.");});});
+    currentProduct.variants.forEach((v,i)=>{
+      if(v.image_link&&!isValidUrl(v.image_link))errors.push("URL gambar variant "+(i+1)+" tidak valid.");
+      (v.additional_image_link||[]).forEach((url,j)=>{if(url&&!isValidUrl(url))errors.push("URL gambar tambahan variant "+(i+1)+" ke-"+(j+1)+" tidak valid.");});
+      if((v.additional_image_link||[]).filter(Boolean).length)errors.push("Gambar tambahan khusus variant belum dapat disimpan terpisah oleh backend. Gunakan Export JSON untuk mempertahankan data ini.");
+    });
     return errors;
   }
   function isValidUrl(value){try{const u=new URL(value);return u.protocol==="http:"||u.protocol==="https:";}catch(_){return false;}}
@@ -372,6 +378,22 @@
       const url=result.publicUrl||result.data&&result.data.image_link||"";
       if(!url)throw new Error("Upload berhasil tetapi URL gambar tidak ditemukan.");
       setPath(currentProduct,path,url);renderEditor();showToast("Gambar berhasil diunggah.","success");
+    }catch(error){showToast(error.message,"error");}
+    input.value="";
+  }
+  async function uploadArrayImage(input){
+    const file=input.files&&input.files[0];if(!file)return;
+    if(!["image/jpeg","image/png","image/webp"].includes(file.type)){showToast("Format gambar harus JPEG, PNG, atau WebP.","error");input.value="";return;}
+    if(file.size>5*1024*1024){showToast("Ukuran gambar maksimal 5 MB.","error");input.value="";return;}
+    if(!currentId){showToast("Simpan produk terlebih dahulu sebelum upload gambar tambahan.","error");input.value="";return;}
+    try{
+      const form=new FormData();form.append("file",file);
+      const result=await api("?action=upload&id="+encodeURIComponent(currentId)+"&field=additional_image_link",{method:"POST",body:form});
+      const url=result.publicUrl||result.data&&result.data.additional_image_link||"";
+      if(!url)throw new Error("Upload berhasil tetapi URL gambar tidak ditemukan.");
+      if(!currentProduct.additional_image_link.includes(url))currentProduct.additional_image_link.push(url);
+      await api("?id="+encodeURIComponent(currentId),{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({additional_image_link:currentProduct.additional_image_link.join("\\n")})});
+      renderEditor();showToast("Gambar tambahan berhasil diunggah.","success");
     }catch(error){showToast(error.message,"error");}
     input.value="";
   }
