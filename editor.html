@@ -210,14 +210,15 @@
   function formatPrice(value){const n=Number(value);return Number.isFinite(n)&&n>0?new Intl.NumberFormat("id-ID",{style:"currency",currency:"IDR",maximumFractionDigits:0}).format(n):"Harga belum diatur";}
   function renderHome(){
     currentPage="home";
-    const visible=productGroups().filter(group=>{
+    const groups=productGroups();
+    const visible=groups.filter(group=>{
       const p=group.rows[0]||{};
       const matches=(String(p.title||"")+" "+String(p.brand||"")+" "+group.rows.map(r=>r.id).join(" ")+" "+String(p.product_type||"")).toLowerCase().includes(searchTerm.toLowerCase());
       return matches&&(filter==="all"||p.availability===filter);
     });
     main.innerHTML=
-      '<div class="page-intro"><div class="row-between"><div><h1>Produk</h1><p>Kelola katalog produk Anda.</p></div><span class="badge">'+products.length+' produk</span></div></div>'+
-      '<div class="summary-grid" style="margin-bottom:16px"><div class="card"><div class="small muted">Total dimuat</div><div class="summary-value">'+products.length+'</div></div><div class="card"><div class="small muted">Produk tersedia</div><div class="summary-value">'+products.filter(p=>p.availability==="in_stock").length+'</div></div></div>'+
+      '<div class="page-intro"><div class="row-between"><div><h1>Produk</h1><p>Kelola katalog produk Anda.</p></div><span class="badge">'+groups.length+' produk</span></div></div>'+
+      '<div class="summary-grid" style="margin-bottom:16px"><div class="card"><div class="small muted">Total produk</div><div class="summary-value">'+groups.length+'</div></div><div class="card"><div class="small muted">Produk tersedia</div><div class="summary-value">'+groups.filter(g=>(g.rows[0]||{}).availability==="in_stock").length+'</div></div></div>'+
       '<div class="section" style="margin-bottom:16px"><div class="search-row"><input id="searchInput" class="field" type="search" placeholder="Cari nama, brand, ID…" value="'+esc(searchTerm)+'"><button class="icon-btn" id="searchClear" aria-label="Hapus pencarian">×</button></div>'+
       '<div class="filter-row"><button class="filter-chip '+(filter==="all"?"active":"")+'" data-filter="all">Semua</button><button class="filter-chip '+(filter==="in_stock"?"active":"")+'" data-filter="in_stock">Tersedia</button><button class="filter-chip '+(filter==="out_of_stock"?"active":"")+'" data-filter="out_of_stock">Habis</button><button class="filter-chip '+(filter==="preorder"?"active":"")+'" data-filter="preorder">Preorder</button></div></div>'+
       '<div class="section"><div class="section-title"><h2>Daftar Produk</h2><span class="small muted">'+visible.length+' hasil</span></div>'+
