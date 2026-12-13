@@ -52,6 +52,9 @@
     .variant-card{border:1px solid var(--border);border-radius:12px;padding:9px;background:#fff}.variant-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}.variant-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.variant-grid .field-group{min-width:0}.variant-id{font:10px ui-monospace,SFMono-Regular,Consolas,monospace;color:var(--muted);overflow-wrap:anywhere;background:var(--surface-muted);border-radius:7px;padding:5px 7px}.variant-card .field{min-height:40px;padding:8px 10px;font-size:14px}.variant-card .field-label{font-size:11px;margin-bottom:4px}.variant-card .image-preview{width:48px;height:48px}.variant-card .upload-row{gap:7px}
     .array-list{display:flex;flex-direction:column;gap:8px}.array-item{display:flex;align-items:center;gap:7px}.array-item .field{flex:1}
     .image-preview{width:76px;height:76px;border-radius:12px;object-fit:cover;border:1px solid var(--border);background:var(--surface-muted)}
+    .image-placeholder{display:grid;place-items:center;color:var(--subtle);font-size:12px}
+    .color-card,.size-card{gap:10px}.color-card .field,.size-card .field{min-height:40px;padding:8px 10px;font-size:14px}
+    .color-card .field-label,.size-card .field-label{font-size:11px;margin-bottom:4px}
     .upload-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.upload-row input{display:none}
     .notice{padding:11px 12px;border-radius:12px;font-size:12px;line-height:1.5}.notice-info{background:var(--info-bg);color:#1e40af}.notice-warning{background:var(--warning-bg);color:#92400e}.notice-danger{background:var(--danger-bg);color:#991b1b}
     .json-panel{display:flex;flex-direction:column;gap:9px}.json-panel textarea{min-height:190px;font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:12px;line-height:1.5}
@@ -108,7 +111,6 @@
       product_type:{type:"text",label:"Kategori Produk",required:false,value:""},
       quantity_to_sell_on_facebook:{type:"number",label:"Jumlah Stok",required:false,value:57},
       shop_id:{type:"text",label:"Shop ID",required:false,value:""},
-      additional_image_link:{type:"array",item_type:"url",label:"Gambar Tambahan Produk",required:false,value:[]},
       variants:{type:"array",label:"Varian Produk",required:true,multiple:true,fields:{
         id:{type:"text",label:"Variant ID",value:""},
         color:{type:"text",label:"Warna",value:""},
@@ -141,39 +143,77 @@
   function esc(value){return String(value == null ? "" : value).replace(/[&<>"']/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
   function clone(value){return JSON.parse(JSON.stringify(value));}
   function defaultValue(def){if(def.type==="array")return [];if(def.type==="number")return Number(def.value||0);return def.value==null?"":def.value;}
-  function createEmptyProduct(){const obj={};Object.keys(productSchema).forEach(key=>{const def=productSchema[key];obj[key]=key==="variants"?[createEmptyVariant()]:defaultValue(def);});return obj;}
-  function createEmptyVariant(){const fields=productSchema.variants.fields;const obj={};Object.keys(fields).forEach(key=>obj[key]=defaultValue(fields[key]));return obj;}
-  function normalizeArray(value){if(Array.isArray(value))return value.filter(Boolean);if(typeof value==="string"&&value.trim())return value.split(/\r?\n|\s*,\s*/).map(x=>x.trim()).filter(Boolean);return [];}
+  function createEmptyProduct(){
+    const obj={};
+    Object.keys(productSchema).forEach(key=>{
+      const def=productSchema[key];
+      if(key==="variants")obj.variants=[];
+      else obj[key]=defaultValue(def);
+    });
+    obj.colors=[createEmptyColor()];
+    obj.sizes=[createEmptySize()];
+    return obj;
+  }
+  function createEmptyVariant(){return {id:"",color:"",image_link:"",additional_image_link:[],size:"",price:0,sale_price:0};}
+  function createEmptyColor(){return {color:"",image_link:"",additional_image_link:[],rowIds:[]};}
+  function createEmptySize(){return {size:"",price:0,sale_price:0};}
+  function normalizeArray(value){
+    if(Array.isArray(value))return value.map(x=>String(x||"").trim()).filter(Boolean);
+    if(typeof value==="string"&&value.trim())return value.split(/\r?\n|\s*,\s*/).map(x=>x.trim()).filter(Boolean);
+    return [];
+  }
   function normalizeId(value){return String(value==null?"":value).toLowerCase().replace(/[^a-z0-9]/g,"");}
   function generateVariantId(title,color,size){return normalizeId(title)+normalizeId(color)+normalizeId(size);}
   function syncGeneratedIds(){
     if(!currentProduct)return;
-    currentProduct.variants.forEach(v=>{v.id=generateVariantId(currentProduct.title,v.color,v.size);});
-    currentProduct.item_group_id=currentProduct.variants.length>1?normalizeId(currentProduct.title):"";
+    if(!Array.isArray(currentProduct.colors)||!currentProduct.colors.length)currentProduct.colors=[createEmptyColor()];
+    if(!Array.isArray(currentProduct.sizes)||!currentProduct.sizes.length)currentProduct.sizes=[createEmptySize()];
+    const rows=[];
+    currentProduct.colors.forEach(color=>currentProduct.sizes.forEach(size=>{
+      rows.push({id:generateVariantId(currentProduct.title,color.color,size.size),color:color.color||"",image_link:color.image_link||"",additional_image_link:normalizeArray(color.additional_image_link),size:size.size||"",price:Number(size.price||0),sale_price:Number(size.sale_price||0)});
+    }));
+    currentProduct.variants=rows;
+    currentProduct.item_group_id=rows.length>1?normalizeId(currentProduct.title):"";
   }
   function fromApiRows(rows){
     const list=Array.isArray(rows)?rows.filter(Boolean):[];
     const row=list[0]||{};
     const p=createEmptyProduct();
     Object.keys(productSchema).forEach(key=>{
-      if(key==="variants"||key==="additional_image_link"||key==="item_group_id")return;
+      if(key==="variants"||key==="item_group_id")return;
       if(row[key]!==undefined&&row[key]!==null)p[key]=row[key];
     });
     p.item_group_id=list.length>1?(row.item_group_id||normalizeId(row.title)):"";
-    p.additional_image_link=[];
-    p.variants=list.map(item=>({
-      id:item.id||"",
-      color:item.color||"",
-      image_link:item.image_link||"",
-      additional_image_link:normalizeArray(item.additional_image_link),
-      size:item.size||"",
-      price:Number(item.price||0),
-      sale_price:Number(item.sale_price||0)
-    }));
-    if(!p.variants.length)p.variants=[createEmptyVariant()];
+    const colors=[],sizes=[];
+    list.forEach(item=>{
+      const colorKey=item.color||"";
+      let color=colors.find(entry=>entry.color===colorKey);
+      if(!color){color={color:colorKey,image_link:item.image_link||"",additional_image_link:normalizeArray(item.additional_image_link),rowIds:[]};colors.push(color);}
+      else{
+        if(!color.image_link&&item.image_link)color.image_link=item.image_link;
+        color.additional_image_link=Array.from(new Set(color.additional_image_link.concat(normalizeArray(item.additional_image_link))));
+      }
+      if(item.id)color.rowIds.push(String(item.id));
+      const sizeKey=item.size||"";
+      let size=sizes.find(entry=>entry.size===sizeKey);
+      if(!size)sizes.push({size:sizeKey,price:Number(item.price||0),sale_price:Number(item.sale_price||0)});
+      else if(!size.price&&Number(item.price||0))size.price=Number(item.price||0);
+    });
+    p.colors=colors.length?colors:[createEmptyColor()];
+    p.sizes=sizes.length?sizes:[createEmptySize()];
+    syncProductRows(p);
     return p;
   }
-  function productGroups(){
+  function syncProductRows(product){
+    const rows=[];
+    (product.colors||[]).forEach(color=>(product.sizes||[]).forEach(size=>{
+      rows.push({id:generateVariantId(product.title,color.color,size.size),color:color.color||"",image_link:color.image_link||"",additional_image_link:normalizeArray(color.additional_image_link),size:size.size||"",price:Number(size.price||0),sale_price:Number(size.sale_price||0)});
+    }));
+    product.variants=rows;
+    product.item_group_id=rows.length>1?normalizeId(product.title):"";
+  }
+
+    function productGroups(){
     const groups=new Map();
     products.forEach(row=>{
       const key=row.item_group_id?("group:"+row.item_group_id):("single:"+row.id);
@@ -182,7 +222,7 @@
     });
     return Array.from(groups.values());
   }
-  function toOutput(){return {produk:[clone(currentProduct)]};}
+  function toOutput(){syncGeneratedIds();return {produk:[clone(currentProduct)]};}
   function showToast(message,type){
     const el=$("toast");el.textContent=message;el.className="toast show"+(type?" "+type:"");
     clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.className="toast",3000);
@@ -290,61 +330,60 @@
   }
   function renderArray(key,def,values,path){
     const list=normalizeArray(values);
-    const upload=path==="additional_image_link"?'<label class="btn btn-secondary btn-small" for="array_upload_file">Upload gambar</label><input class="hidden" id="array_upload_file" type="file" accept="image/jpeg,image/png,image/webp" data-upload-array="'+esc(path)+'">':"";
-    return '<div class="field-group"><div class="section-title"><label class="field-label" style="margin:0">'+esc(def.label||key)+(def.required?'<span class="required"> *</span>':"")+'</label><div class="row"><button class="btn btn-outline btn-small" data-add-array="'+esc(path)+'">＋ URL</button>'+upload+'</div></div><div class="array-list">'+(list.length?list.map((url,i)=>'<div class="array-item">'+(url?'<img class="image-preview" style="width:48px;height:48px;flex:0 0 48px" src="'+esc(url)+'" alt="Preview" onerror="this.style.display=\'none\'">':"")+'<input class="field" type="url" data-array-path="'+esc(path)+'" data-index="'+i+'" value="'+esc(url)+'" placeholder="https://…"><button class="icon-btn" data-remove-array="'+esc(path)+'" data-index="'+i+'" aria-label="Hapus URL">×</button></div>').join(""):'<div class="small muted">Belum ada gambar tambahan.</div>')+'</div></div>';
+    return '<div class="field-group"><div class="section-title"><label class="field-label" style="margin:0">'+esc(def.label||key)+'</label><button class="btn btn-outline btn-small" data-add-array="'+esc(path)+'">＋ URL</button></div><div class="array-list">'+(list.length?list.map((url,i)=>'<div class="array-item"><img class="image-preview" style="width:48px;height:48px;flex:0 0 48px" src="'+esc(url)+'" alt="Preview"><input class="field" type="url" data-array-path="'+esc(path)+'" data-index="'+i+'" value="'+esc(url)+'" placeholder="https://…"><button class="icon-btn" data-remove-array="'+esc(path)+'" data-index="'+i+'" aria-label="Hapus URL">×</button></div>').join(""):'<div class="small muted">Belum ada gambar tambahan.</div>')+'</div></div>';
   }
-  function renderVariant(variant,index){
-    const fields=productSchema.variants.fields;
-    let html='<div class="variant-card"><div class="variant-head"><div style="min-width:0"><div class="row"><strong style="font-size:12px">Variant '+(index+1)+'</strong><span class="badge">'+esc(variant.color||variant.size||"Baru")+'</span></div><div class="variant-id" data-variant-id="'+index+'">'+esc(variant.id||generateVariantId(currentProduct.title,variant.color,variant.size))+'</div></div>'+(currentProduct.variants.length>1?'<button class="btn btn-danger btn-small" data-remove-variant="'+index+'">Hapus</button>':"")+'</div><div class="variant-grid">';
-    Object.keys(fields).forEach(key=>{
-      if(key==="id")return;
-      const def=fields[key];
-      html+=key==="additional_image_link"?renderArray(key,def,variant[key],"variants."+index+"."+key):fieldHtml(key,def,variant[key],"variants."+index+"."+key);
-    });
-    return html+'</div></div>';
+  function renderColor(color,index){
+    const path="colors."+index;
+    const mainImage=color.image_link?'<img class="image-preview" src="'+esc(color.image_link)+'" alt="Main image">':'<div class="image-preview image-placeholder">Foto</div>';
+    const extras=normalizeArray(color.additional_image_link);
+    return '<article class="variant-card color-card"><div class="variant-head"><div><strong style="font-size:13px">Color '+(index+1)+'</strong><div class="small muted">'+(color.rowIds&&color.rowIds.length?color.rowIds.length+" row tersimpan":"Belum tersimpan")+'</div></div>'+(currentProduct.colors.length>1?'<button class="btn btn-danger btn-small" data-remove-color="'+index+'">Hapus</button>':"")+'</div>'+
+      '<div class="field-group"><label class="field-label">Color</label><input class="field" data-path="'+path+'.color" value="'+esc(color.color)+'" placeholder="Contoh: Black"></div>'+
+      '<div class="field-group"><label class="field-label">Main Image</label><div class="upload-row">'+mainImage+'<div class="stack" style="gap:6px;flex:1"><input class="field" type="url" data-path="'+path+'.image_link" value="'+esc(color.image_link)+'" placeholder="URL gambar utama"><label class="btn btn-outline btn-small" for="color_main_'+index+'">Upload gambar</label><input class="hidden" id="color_main_'+index+'" type="file" accept="image/jpeg,image/png,image/webp" data-upload-color-main="'+index+'"></div></div></div>'+
+      '<div class="field-group"><div class="section-title"><label class="field-label" style="margin:0">Additional Images</label><label class="btn btn-secondary btn-small" for="color_extra_'+index+'">＋ Upload</label><input class="hidden" id="color_extra_'+index+'" type="file" multiple accept="image/jpeg,image/png,image/webp" data-upload-color-extra="'+index+'"></div>'+
+      '<div class="array-list">'+(extras.length?extras.map((url,i)=>'<div class="array-item"><img class="image-preview" style="width:48px;height:48px;flex:0 0 48px" src="'+esc(url)+'" alt="Preview"><input class="field" type="url" data-array-path="'+path+'.additional_image_link" data-index="'+i+'" value="'+esc(url)+'" placeholder="https://…"><button class="icon-btn" data-remove-array="'+path+'.additional_image_link" data-index="'+i+'" aria-label="Hapus gambar">×</button></div>').join(""):'<div class="small muted">Belum ada gambar tambahan.</div>')+'</div></div></article>';
   }
-  function renderEditor(){
-    currentPage="edit";
-    const isEdit=!!currentId;
-    let html='<div class="page-intro"><div class="row" style="margin-bottom:10px"><button class="icon-btn" id="backHome" aria-label="Kembali">←</button><span class="small muted">Home / '+(isEdit?"Edit produk":"Tambah produk")+'</span></div><h1>'+(isEdit?"Edit Produk":"Tambah Produk")+'</h1><p>Isi informasi produk dan atur variannya.</p></div>';
-    html+='<div class="stack">';
-    html+='<section class="card section"><div class="section-title"><h2>Informasi Produk</h2><span class="badge">Produk</span></div><div class="form-grid">';
-    Object.keys(productSchema).forEach(key=>{
-      const def=productSchema[key];if(key==="variants"||key==="item_group_id")return;
-      html+=key==="additional_image_link"?renderArray(key,def,currentProduct[key],key):fieldHtml(key,def,currentProduct[key],key);
-    });
-    html+='</div></section>';
-    html+='<section class="section"><div class="section-title"><h2>Varian Produk</h2><button class="btn btn-primary btn-small" id="addVariant">＋ Variant</button></div><div class="notice notice-info">ID variant dibuat otomatis dari nama produk + warna + ukuran. Item Group ID hanya aktif jika terdapat lebih dari satu variant.</div><div class="stack" id="variantList">'+currentProduct.variants.map(renderVariant).join("")+'</div><div class="small muted" id="groupIdPreview">Item Group ID: '+esc(currentProduct.variants.length>1?normalizeId(currentProduct.title):"—")+'</div></section>';
-    html+='<section class="card json-panel"><div class="section-title"><h2>JSON Data</h2><button class="btn btn-outline btn-small" id="toggleJson">Tampilkan JSON</button></div><div id="jsonTools" class="hidden"><div class="row" style="flex-wrap:wrap"><button class="btn btn-secondary btn-small" id="copyJson">Salin</button><button class="btn btn-secondary btn-small" id="downloadJson">Export JSON</button><label class="btn btn-secondary btn-small" for="importJsonFile">Import JSON</label><input class="hidden" id="importJsonFile" type="file" accept="application/json,.json"></div><textarea class="field" id="jsonOutput" spellcheck="false"></textarea><div class="small muted">Format data: { produk: [ ... ] }. Import akan mengganti data form saat ini.</div></div></section>';
+  function renderSize(size,index){
+    const path="sizes."+index;
+    return '<article class="variant-card size-card"><div class="variant-head"><strong style="font-size:13px">Size '+(index+1)+'</strong>'+(currentProduct.sizes.length>1?'<button class="btn btn-danger btn-small" data-remove-size="'+index+'">Hapus</button>':"")+'</div><div class="variant-grid">'+
+      '<div class="field-group"><label class="field-label">Size</label><input class="field" data-path="'+path+'.size" value="'+esc(size.size)+'" placeholder="Contoh: M"></div>'+
+      '<div class="field-group"><label class="field-label">Price</label><input class="field" type="number" min="0" step="1" data-path="'+path+'.price" value="'+esc(size.price)+'" placeholder="0"></div>'+
+      '<div class="field-group"><label class="field-label">Sale Price</label><input class="field" type="number" min="0" step="1" data-path="'+path+'.sale_price" value="'+esc(size.sale_price)+'" placeholder="0"></div></div></article>';
+  }
 
-    html+='</div>';
+    function renderEditor(){
+    currentPage="edit";syncGeneratedIds();
+    const isEdit=!!currentId;
+    let html='<div class="page-intro"><div class="row" style="margin-bottom:10px"><button class="icon-btn" id="backHome" aria-label="Kembali">←</button><span class="small muted">Home / '+(isEdit?"Edit produk":"Tambah produk")+'</span></div><h1>'+(isEdit?"Edit Produk":"Tambah Produk")+'</h1><p>Kelola informasi, warna, gambar, dan ukuran produk.</p></div><div class="stack">';
+    html+='<section class="card section"><div class="section-title"><h2>Informasi Produk</h2><span class="badge">Produk</span></div><div class="form-grid">';
+    Object.keys(productSchema).forEach(key=>{const def=productSchema[key];if(key==="variants"||key==="item_group_id")return;html+=fieldHtml(key,def,currentProduct[key],key);});
+    html+='</div></section>';
+    html+='<section class="section"><div class="section-title"><div><h2>Colors</h2><div class="small muted">Main Image dan Additional Images dikelola per Color.</div></div><button class="btn btn-primary btn-small" id="addColor">＋ Color</button></div><div class="stack">'+currentProduct.colors.map(renderColor).join("")+'</div></section>';
+    html+='<section class="section"><div class="section-title"><div><h2>Sizes</h2><div class="small muted">Price dan Sale Price dikelola per Size.</div></div><button class="btn btn-primary btn-small" id="addSize">＋ Size</button></div><div class="stack">'+currentProduct.sizes.map(renderSize).join("")+'</div></section>';
+    const count=currentProduct.colors.length*currentProduct.sizes.length;
+    html+='<section class="card section"><div class="row-between"><strong>Ringkasan kombinasi</strong><span class="badge">'+count+' variant</span></div><div class="small muted">'+currentProduct.colors.length+' Color × '+currentProduct.sizes.length+' Size. Item Group ID: '+esc(count>1?normalizeId(currentProduct.title):"—")+'</div></section>';
+    html+='<section class="card json-panel"><div class="section-title"><h2>JSON Data</h2><button class="btn btn-outline btn-small" id="toggleJson">Tampilkan JSON</button></div><div id="jsonTools" class="hidden"><div class="row" style="flex-wrap:wrap"><button class="btn btn-secondary btn-small" id="copyJson">Salin</button><button class="btn btn-secondary btn-small" id="downloadJson">Export JSON</button><label class="btn btn-secondary btn-small" for="importJsonFile">Import JSON</label><input class="hidden" id="importJsonFile" type="file" accept="application/json,.json"></div><textarea class="field" id="jsonOutput" spellcheck="false"></textarea><div class="small muted">JSON colors/sizes didukung; format variants lama tetap dapat diimpor.</div></div></section></div>';
     main.innerHTML=html;
     bottom.innerHTML='<div class="bottom-actions"><button class="btn btn-secondary" id="cancelEdit">Batal</button><button class="btn btn-primary" id="saveProduct">Simpan Produk</button></div>';
     $("backHome").addEventListener("click",()=>renderHome());
     $("cancelEdit").addEventListener("click",()=>renderHome());
-    $("addVariant").addEventListener("click",()=>{currentProduct.variants.push(createEmptyVariant());syncGeneratedIds();renderEditor();});
-    main.querySelectorAll("[data-remove-variant]").forEach(btn=>btn.addEventListener("click",()=>{currentProduct.variants.splice(Number(btn.dataset.removeVariant),1);if(!currentProduct.variants.length)currentProduct.variants.push(createEmptyVariant());syncGeneratedIds();renderEditor();}));
-    main.querySelectorAll("[data-path]").forEach(input=>input.addEventListener("input",()=>{
-      setPath(currentProduct,input.dataset.path,input.type==="number"?(input.value===""?0:Number(input.value)):input.value);
-      if(input.dataset.path==="title"||/^variants\.\d+\.(color|size)$/.test(input.dataset.path)){
-        syncGeneratedIds();
-        main.querySelectorAll("[data-variant-id]").forEach(node=>{const i=Number(node.dataset.variantId);node.textContent=currentProduct.variants[i]?.id||"";});
-        const groupPreview=$("groupIdPreview");if(groupPreview)groupPreview.textContent="Item Group ID: "+(currentProduct.variants.length>1?currentProduct.item_group_id:"—");
-      }
-      updateJsonIfVisible();
-    }));
+    $("addColor").addEventListener("click",()=>{currentProduct.colors.push(createEmptyColor());syncGeneratedIds();renderEditor();});
+    $("addSize").addEventListener("click",()=>{currentProduct.sizes.push(createEmptySize());syncGeneratedIds();renderEditor();});
+    main.querySelectorAll("[data-remove-color]").forEach(btn=>btn.addEventListener("click",()=>{currentProduct.colors.splice(Number(btn.dataset.removeColor),1);if(!currentProduct.colors.length)currentProduct.colors.push(createEmptyColor());syncGeneratedIds();renderEditor();}));
+    main.querySelectorAll("[data-remove-size]").forEach(btn=>btn.addEventListener("click",()=>{currentProduct.sizes.splice(Number(btn.dataset.removeSize),1);if(!currentProduct.sizes.length)currentProduct.sizes.push(createEmptySize());syncGeneratedIds();renderEditor();}));
+    main.querySelectorAll("[data-path]").forEach(input=>input.addEventListener("input",()=>{setPath(currentProduct,input.dataset.path,input.type==="number"?(input.value===""?0:Number(input.value)):input.value);syncGeneratedIds();updateJsonIfVisible();}));
     main.querySelectorAll("[data-array-path]").forEach(input=>input.addEventListener("input",()=>{const arr=getPath(currentProduct,input.dataset.arrayPath);arr[Number(input.dataset.index)]=input.value;updateJsonIfVisible();}));
     main.querySelectorAll("[data-add-array]").forEach(btn=>btn.addEventListener("click",()=>{getPath(currentProduct,btn.dataset.addArray).push("");renderEditor();}));
     main.querySelectorAll("[data-remove-array]").forEach(btn=>btn.addEventListener("click",()=>{getPath(currentProduct,btn.dataset.removeArray).splice(Number(btn.dataset.index),1);renderEditor();}));
-    main.querySelectorAll("[data-upload-path]").forEach(input=>input.addEventListener("change",()=>uploadImage(input)));
-    main.querySelectorAll("[data-upload-array]").forEach(input=>input.addEventListener("change",()=>uploadArrayImage(input)));
+    main.querySelectorAll("[data-upload-color-main]").forEach(input=>input.addEventListener("change",()=>uploadColorMainImage(input)));
+    main.querySelectorAll("[data-upload-color-extra]").forEach(input=>input.addEventListener("change",()=>uploadColorAdditionalImages(input)));
     $("toggleJson").addEventListener("click",()=>{const panel=$("jsonTools");panel.classList.toggle("hidden");$("toggleJson").textContent=panel.classList.contains("hidden")?"Tampilkan JSON":"Sembunyikan JSON";if(!panel.classList.contains("hidden"))updateJsonIfVisible();});
     $("copyJson").addEventListener("click",async()=>{try{await navigator.clipboard.writeText(JSON.stringify(toOutput(),null,2));showToast("JSON disalin.","success");}catch(_){showToast("Tidak dapat mengakses clipboard.","error");}});
     $("downloadJson").addEventListener("click",downloadJson);
     $("importJsonFile").addEventListener("change",importJson);
     $("saveProduct").addEventListener("click",saveProduct);
   }
-  function getPath(obj,path){return path.split(".").reduce((a,k)=>a[k],obj);}
+
+    function getPath(obj,path){return path.split(".").reduce((a,k)=>a[k],obj);}
   function setPath(obj,path,value){const parts=path.split(".");const key=parts.pop();const target=parts.reduce((a,k)=>a[k],obj);target[key]=value;}
   function updateJsonIfVisible(){const out=$("jsonOutput");if(out&&!$("jsonTools").classList.contains("hidden"))out.value=JSON.stringify(toOutput(),null,2);}
   function downloadJson(){const blob=new Blob([JSON.stringify(toOutput(),null,2)],{type:"application/json"});const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download="produk-editor.json";a.click();URL.revokeObjectURL(url);}
@@ -354,112 +393,120 @@
       const parsed=JSON.parse(await file.text());const p=Array.isArray(parsed.produk)?parsed.produk[0]:null;
       if(!p||typeof p!=="object")throw new Error("Format JSON harus memiliki properti produk berupa array.");
       const next=createEmptyProduct();
-      Object.keys(productSchema).forEach(key=>{
-        if(key==="variants"){
-          if(Array.isArray(p.variants)&&p.variants.length)next.variants=p.variants.map(v=>{const n=createEmptyVariant();Object.keys(n).forEach(k=>{if(v[k]!==undefined)n[k]=v[k];});return n;});
-        }else if(p[key]!==undefined)next[key]=key==="additional_image_link"?normalizeArray(p[key]):p[key];
-      });
+      Object.keys(productSchema).forEach(key=>{if(key!=="variants"&&p[key]!==undefined)next[key]=p[key];});
+      if(Array.isArray(p.colors)&&Array.isArray(p.sizes)){
+        next.colors=p.colors.map(c=>({color:c.color||"",image_link:c.image_link||"",additional_image_link:normalizeArray(c.additional_image_link),rowIds:[]}));
+        next.sizes=p.sizes.map(z=>({size:z.size||"",price:Number(z.price||0),sale_price:Number(z.sale_price||0)}));
+      }else if(Array.isArray(p.variants)&&p.variants.length){
+        const colorMap=new Map(),sizeMap=new Map();
+        p.variants.forEach(v=>{
+          const ck=String(v.color||"");
+          if(!colorMap.has(ck))colorMap.set(ck,{color:ck,image_link:v.image_link||"",additional_image_link:normalizeArray(v.additional_image_link),rowIds:[]});
+          const c=colorMap.get(ck);if(!c.image_link&&v.image_link)c.image_link=v.image_link;
+          c.additional_image_link=Array.from(new Set(c.additional_image_link.concat(normalizeArray(v.additional_image_link))));
+          const sk=String(v.size||"");if(!sizeMap.has(sk))sizeMap.set(sk,{size:sk,price:Number(v.price||0),sale_price:Number(v.sale_price||0)});
+        });
+        next.colors=Array.from(colorMap.values());next.sizes=Array.from(sizeMap.values());
+      }
       currentProduct=next;syncGeneratedIds();renderEditor();showToast("JSON berhasil diimpor.","success");
     }catch(error){showToast(error.message,"error");}
     event.target.value="";
   }
-  function validateProduct(){
-    const errors=[];
-    syncGeneratedIds();
+
+    function validateProduct(){
+    const errors=[];syncGeneratedIds();
     if(!String(currentProduct.title||"").trim())errors.push("Nama Produk wajib diisi.");
     if(!currentProduct.availability)errors.push("Ketersediaan wajib dipilih.");
     if(!currentProduct.condition)errors.push("Kondisi wajib dipilih.");
-    if(!Array.isArray(currentProduct.variants)||currentProduct.variants.length===0)errors.push("Minimal satu variant harus tersedia.");
+    if(!currentProduct.colors.length||!currentProduct.sizes.length)errors.push("Minimal satu Color dan satu Size harus tersedia.");
+    const colorNames=currentProduct.colors.map(c=>String(c.color||"").trim().toLowerCase());
+    const sizeNames=currentProduct.sizes.map(z=>String(z.size||"").trim().toLowerCase());
+    if(colorNames.some((v,i)=>colorNames.indexOf(v)!==i))errors.push("Nama Color tidak boleh duplikat.");
+    if(sizeNames.some((v,i)=>sizeNames.indexOf(v)!==i))errors.push("Nama Size tidak boleh duplikat.");
     const ids=currentProduct.variants.map(v=>v.id);
-    if(ids.some(id=>!id||!/^[a-z0-9]+$/.test(id)))errors.push("Variant ID tidak valid. Periksa nama produk, warna, dan ukuran.");
-    if(new Set(ids).size!==ids.length)errors.push("Terdapat Variant ID duplikat dalam produk ini.");
+    if(ids.some(id=>!id||!/^[a-z0-9]+$/.test(id)))errors.push("Variant ID tidak valid. Periksa nama produk, Color, dan Size.");
+    if(new Set(ids).size!==ids.length)errors.push("Terdapat Variant ID duplikat dalam kombinasi Color dan Size.");
     if(currentProduct.variants.length>1&&!currentProduct.item_group_id)errors.push("Item Group ID tidak valid. Periksa nama produk.");
-    const existingCollision=products.some(row=>ids.includes(String(row.id))&&!currentIds.includes(String(row.id)));
-    if(existingCollision)errors.push("Variant ID sudah digunakan oleh produk lain.");
-    const link=currentProduct.link;if(link&&!isValidUrl(link))errors.push("Link Produk harus berupa URL yang valid.");
-    currentProduct.additional_image_link.forEach((url,i)=>{if(url&&!isValidUrl(url))errors.push("URL gambar tambahan produk ke-"+(i+1)+" tidak valid.");});
-    currentProduct.variants.forEach((v,i)=>{
-      if(v.image_link&&!isValidUrl(v.image_link))errors.push("URL gambar variant "+(i+1)+" tidak valid.");
-      (v.additional_image_link||[]).forEach((url,j)=>{if(url&&!isValidUrl(url))errors.push("URL gambar tambahan variant "+(i+1)+" ke-"+(j+1)+" tidak valid.");});
+    if(products.some(row=>ids.includes(String(row.id))&&!currentIds.includes(String(row.id))))errors.push("Variant ID sudah digunakan oleh produk lain.");
+    if(currentProduct.link&&!isValidUrl(currentProduct.link))errors.push("Link Produk harus berupa URL yang valid.");
+    currentProduct.colors.forEach((color,i)=>{
+      if(color.image_link&&!isValidUrl(color.image_link))errors.push("URL Main Image Color "+(i+1)+" tidak valid.");
+      normalizeArray(color.additional_image_link).forEach((url,j)=>{if(!isValidUrl(url))errors.push("URL Additional Image Color "+(i+1)+" ke-"+(j+1)+" tidak valid.");});
     });
     return errors;
   }
-  function isValidUrl(value){try{const u=new URL(value);return u.protocol==="http:"||u.protocol==="https:";}catch(_){return false;}}
+
+    function isValidUrl(value){try{const u=new URL(value);return u.protocol==="http:"||u.protocol==="https:";}catch(_){return false;}}
   function buildApiRows(){
     syncGeneratedIds();
     const grouped=currentProduct.variants.length>1;
     return currentProduct.variants.map(v=>({
-      id:v.id,
-      title:String(currentProduct.title||"").trim(),
-      description:currentProduct.description||"",
-      availability:currentProduct.availability,
-      condition:currentProduct.condition,
-      link:currentProduct.link||undefined,
-      brand:currentProduct.brand||"",
-      item_group_id:grouped?currentProduct.item_group_id:null,
-      product_type:currentProduct.product_type||"",
-      quantity_to_sell_on_facebook:currentProduct.quantity_to_sell_on_facebook===""?undefined:Number(currentProduct.quantity_to_sell_on_facebook),
-      shop_id:currentProduct.shop_id||null,
-      color:v.color||"",
-      size:v.size||"",
-      price:Number(v.price||0),
-      sale_price:Number(v.sale_price||0),
-      image_link:v.image_link||"",
-      additional_image_link:(v.additional_image_link||[]).filter(Boolean).join("\n")||(currentProduct.additional_image_link||[]).filter(Boolean).join("\n")
+      id:v.id,title:String(currentProduct.title||"").trim(),description:currentProduct.description||"",
+      availability:currentProduct.availability,condition:currentProduct.condition,link:currentProduct.link||undefined,
+      brand:currentProduct.brand||"",item_group_id:grouped?currentProduct.item_group_id:null,
+      product_type:currentProduct.product_type||"",quantity_to_sell_on_facebook:currentProduct.quantity_to_sell_on_facebook===""?undefined:Number(currentProduct.quantity_to_sell_on_facebook),
+      shop_id:currentProduct.shop_id||null,color:v.color||"",size:v.size||"",price:Number(v.price||0),sale_price:Number(v.sale_price||0),
+      image_link:v.image_link||"",additional_image_link:normalizeArray(v.additional_image_link).join("\n")
     }));
   }
-  async function saveProduct(){
+  async function persistCurrentProduct(){
+    const result=await api("?action=save_group",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({old_ids:currentIds,rows:buildApiRows()})});
+    const savedRows=Array.isArray(result.data)?result.data:[];
+    if(!savedRows.length)throw new Error("API tidak mengembalikan data variant setelah penyimpanan.");
+    currentIds=savedRows.map(row=>String(row.id));currentId=currentIds[0]||null;currentGroupId=savedRows[0].item_group_id||null;
+    currentProduct.colors.forEach(color=>{color.rowIds=savedRows.filter(row=>(row.color||"")===(color.color||"")).map(row=>String(row.id));});
+    return savedRows;
+  }
+
+    async function saveProduct(){
     if(busy)return;
     const errors=validateProduct();if(errors.length){showToast(errors[0],"error");return;}
     busy=true;const btn=$("saveProduct");btn.disabled=true;btn.innerHTML='<span class="spinner"></span> Menyimpan…';
     try{
-      const rows=buildApiRows();
-      const result=await api("?action=save_group",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({old_ids:currentIds,rows})});
-      const savedRows=Array.isArray(result.data)?result.data:[];
-      if(!savedRows.length)throw new Error("API tidak mengembalikan data variant setelah penyimpanan.");
-      currentIds=savedRows.map(row=>String(row.id));
-      currentId=currentIds[0]||null;
-      showToast("Produk dan "+savedRows.length+" variant berhasil disimpan.","success");
-      busy=false;
-      await loadProducts(true);
-      renderHome();
+      const savedRows=await persistCurrentProduct();
+      showToast("Produk dan "+savedRows.length+" kombinasi berhasil disimpan.","success");
+      busy=false;await loadProducts(true);renderHome();
     }catch(error){showToast(error.message,"error");}
     finally{busy=false;}
   }
-  async function uploadImage(input){
-    const file=input.files&&input.files[0];if(!file)return;
-    if(!["image/jpeg","image/png","image/webp"].includes(file.type)){showToast("Format gambar harus JPEG, PNG, atau WebP.","error");input.value="";return;}
-    if(file.size>5*1024*1024){showToast("Ukuran gambar maksimal 5 MB.","error");input.value="";return;}
-    const path=input.dataset.uploadPath;const parts=path.split(".");const field=parts[parts.length-1];
-    const variantIndex=Number(parts[1]);const targetId=currentIds[variantIndex];
-    if(!targetId){showToast("Simpan produk terlebih dahulu sebelum upload gambar variant.","error");input.value="";return;}
-    if(field!=="image_link"){showToast("Upload langsung hanya tersedia untuk gambar variant utama. Gambar tambahan dapat dimasukkan melalui URL.","error");input.value="";return;}
+  async function uploadColorMainImage(input){
+    const index=Number(input.dataset.uploadColorMain),file=input.files&&input.files[0];if(!file)return;
+    if(!validateImageFile(file)){input.value="";return;}
+    const color=currentProduct.colors[index],targetId=color&&color.rowIds&&color.rowIds[0];
+    if(!targetId){showToast("Simpan produk terlebih dahulu sebelum upload gambar Color ini.","error");input.value="";return;}
     try{
       const form=new FormData();form.append("file",file);
       const result=await api("?action=upload&id="+encodeURIComponent(targetId)+"&field=image_link",{method:"POST",body:form});
-      const url=result.publicUrl||result.data&&result.data.image_link||"";
-      if(!url)throw new Error("Upload berhasil tetapi URL gambar tidak ditemukan.");
-      setPath(currentProduct,path,url);renderEditor();showToast("Gambar berhasil diunggah.","success");
+      const url=result.publicUrl||result.data&&result.data.image_link||"";if(!url)throw new Error("URL gambar tidak ditemukan setelah upload.");
+      color.image_link=url;await persistCurrentProduct();renderEditor();showToast("Main Image berhasil diunggah dan disimpan.","success");
     }catch(error){showToast(error.message,"error");}
     input.value="";
   }
-  async function uploadArrayImage(input){
-    const file=input.files&&input.files[0];if(!file)return;
-    if(!["image/jpeg","image/png","image/webp"].includes(file.type)){showToast("Format gambar harus JPEG, PNG, atau WebP.","error");input.value="";return;}
-    if(file.size>5*1024*1024){showToast("Ukuran gambar maksimal 5 MB.","error");input.value="";return;}
-    if(!currentId){showToast("Simpan produk terlebih dahulu sebelum upload gambar tambahan.","error");input.value="";return;}
+  function validateImageFile(file){
+    if(!["image/jpeg","image/png","image/webp"].includes(file.type)){showToast("Format gambar harus JPEG, PNG, atau WebP.","error");return false;}
+    if(file.size>5*1024*1024){showToast("Ukuran gambar maksimal 5 MB.","error");return false;}
+    return true;
+  }
+  async function uploadColorAdditionalImages(input){
+    const index=Number(input.dataset.uploadColorExtra),files=Array.from(input.files||[]);if(!files.length)return;
+    const color=currentProduct.colors[index];
+    if(!color||!color.rowIds||!color.rowIds.length){showToast("Simpan produk terlebih dahulu sebelum upload Additional Images untuk Color ini.","error");input.value="";return;}
+    if(files.some(file=>!validateImageFile(file))){input.value="";return;}
     try{
-      const form=new FormData();form.append("file",file);
-      const result=await api("?action=upload&id="+encodeURIComponent(currentId)+"&field=additional_image_link",{method:"POST",body:form});
-      const url=result.publicUrl||result.data&&result.data.additional_image_link||"";
-      if(!url)throw new Error("Upload berhasil tetapi URL gambar tidak ditemukan.");
-      if(!currentProduct.additional_image_link.includes(url))currentProduct.additional_image_link.push(url);
-      await api("?id="+encodeURIComponent(currentId),{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({additional_image_link:currentProduct.additional_image_link.join(String.fromCharCode(10))})});
-      renderEditor();showToast("Gambar tambahan berhasil diunggah.","success");
-    }catch(error){showToast(error.message,"error");}
+      for(const file of files){
+        const form=new FormData();form.append("file",file);
+        const result=await api("?action=upload&id="+encodeURIComponent(color.rowIds[0])+"&field=additional_image_link",{method:"POST",body:form});
+        const url=result.publicUrl||result.data&&result.data.additional_image_link||"";if(!url)throw new Error("URL Additional Image tidak ditemukan setelah upload.");
+        if(!color.additional_image_link.includes(url))color.additional_image_link.push(url);
+        await persistCurrentProduct();
+      }
+      renderEditor();showToast(files.length+" Additional Images berhasil diunggah dan disimpan.","success");
+    }catch(error){renderEditor();showToast(error.message+" Gambar yang telah berhasil diproses tetap tersimpan.","error");}
     input.value="";
   }
-  async function deleteProduct(id){
+  
+  
+    async function deleteProduct(id){
     try{
       const target=String(id);
       if(target.startsWith("group:"))await api("?group_id="+encodeURIComponent(target.slice(6)),{method:"DELETE"});
