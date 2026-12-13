@@ -196,8 +196,11 @@
       if(item.id)color.rowIds.push(String(item.id));
       const sizeKey=item.size||"";
       let size=sizes.find(entry=>entry.size===sizeKey);
-      if(!size)sizes.push({size:sizeKey,price:Number(item.price||0),sale_price:Number(item.sale_price||0)});
-      else if(!size.price&&Number(item.price||0))size.price=Number(item.price||0);
+      if(!size)sizes.push({size:sizeKey,price:Number(item.price||0),sale_price:Number(item.sale_price||0),priceConflicts:[]});
+      else{
+        if(Number(size.price||0)!==Number(item.price||0)&&!size.priceConflicts.includes("price"))size.priceConflicts.push("price");
+        if(Number(size.sale_price||0)!==Number(item.sale_price||0)&&!size.priceConflicts.includes("sale_price"))size.priceConflicts.push("sale_price");
+      }
     });
     p.colors=colors.length?colors:[createEmptyColor()];
     p.sizes=sizes.length?sizes:[createEmptySize()];
@@ -222,7 +225,12 @@
     });
     return Array.from(groups.values());
   }
-  function toOutput(){syncGeneratedIds();return {produk:[clone(currentProduct)]};}
+  function toOutput(){
+    syncGeneratedIds();
+    const output=clone(currentProduct);
+    output.colors.forEach(color=>delete color.rowIds);
+    return {produk:[output]};
+  }
   function showToast(message,type){
     const el=$("toast");el.textContent=message;el.className="toast show"+(type?" "+type:"");
     clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.className="toast",3000);
@@ -347,7 +355,7 @@
     return '<article class="variant-card size-card"><div class="variant-head"><strong style="font-size:13px">Size '+(index+1)+'</strong>'+(currentProduct.sizes.length>1?'<button class="btn btn-danger btn-small" data-remove-size="'+index+'">Hapus</button>':"")+'</div><div class="variant-grid">'+
       '<div class="field-group"><label class="field-label">Size</label><input class="field" data-path="'+path+'.size" value="'+esc(size.size)+'" placeholder="Contoh: M"></div>'+
       '<div class="field-group"><label class="field-label">Price</label><input class="field" type="number" min="0" step="1" data-path="'+path+'.price" value="'+esc(size.price)+'" placeholder="0"></div>'+
-      '<div class="field-group"><label class="field-label">Sale Price</label><input class="field" type="number" min="0" step="1" data-path="'+path+'.sale_price" value="'+esc(size.sale_price)+'" placeholder="0"></div></div></article>';
+      '<div class="field-group"><label class="field-label">Sale Price</label><input class="field" type="number" min="0" step="1" data-path="'+path+'.sale_price" value="'+esc(size.sale_price)+'" placeholder="0"></div></div>'+(size.priceConflicts&&size.priceConflicts.length?'<div class="notice notice-warning">Data lama memiliki harga berbeda antar-Color untuk Size ini. Periksa dan ubah '+size.priceConflicts.join(" dan ")+' sebelum menyimpan.</div>':"")+'</article>';
   }
 
     function renderEditor(){
@@ -370,7 +378,12 @@
     $("addSize").addEventListener("click",()=>{currentProduct.sizes.push(createEmptySize());syncGeneratedIds();renderEditor();});
     main.querySelectorAll("[data-remove-color]").forEach(btn=>btn.addEventListener("click",()=>{currentProduct.colors.splice(Number(btn.dataset.removeColor),1);if(!currentProduct.colors.length)currentProduct.colors.push(createEmptyColor());syncGeneratedIds();renderEditor();}));
     main.querySelectorAll("[data-remove-size]").forEach(btn=>btn.addEventListener("click",()=>{currentProduct.sizes.splice(Number(btn.dataset.removeSize),1);if(!currentProduct.sizes.length)currentProduct.sizes.push(createEmptySize());syncGeneratedIds();renderEditor();}));
-    main.querySelectorAll("[data-path]").forEach(input=>input.addEventListener("input",()=>{setPath(currentProduct,input.dataset.path,input.type==="number"?(input.value===""?0:Number(input.value)):input.value);syncGeneratedIds();updateJsonIfVisible();}));
+    main.querySelectorAll("[data-path]").forEach(input=>input.addEventListener("input",()=>{
+      setPath(currentProduct,input.dataset.path,input.type==="number"?(input.value===""?0:Number(input.value)):input.value);
+      const conflictMatch=input.dataset.path.match(/^sizes\\.(\\d+)\\.(price|sale_price)$/);
+      if(conflictMatch){const size=currentProduct.sizes[Number(conflictMatch[1])];if(size&&Array.isArray(size.priceConflicts))size.priceConflicts=size.priceConflicts.filter(field=>field!==conflictMatch[2]);}
+      syncGeneratedIds();updateJsonIfVisible();
+    }));
     main.querySelectorAll("[data-array-path]").forEach(input=>input.addEventListener("input",()=>{const arr=getPath(currentProduct,input.dataset.arrayPath);arr[Number(input.dataset.index)]=input.value;updateJsonIfVisible();}));
     main.querySelectorAll("[data-add-array]").forEach(btn=>btn.addEventListener("click",()=>{getPath(currentProduct,btn.dataset.addArray).push("");renderEditor();}));
     main.querySelectorAll("[data-remove-array]").forEach(btn=>btn.addEventListener("click",()=>{getPath(currentProduct,btn.dataset.removeArray).splice(Number(btn.dataset.index),1);renderEditor();}));
@@ -423,6 +436,7 @@
     const sizeNames=currentProduct.sizes.map(z=>String(z.size||"").trim().toLowerCase());
     if(colorNames.some((v,i)=>colorNames.indexOf(v)!==i))errors.push("Nama Color tidak boleh duplikat.");
     if(sizeNames.some((v,i)=>sizeNames.indexOf(v)!==i))errors.push("Nama Size tidak boleh duplikat.");
+    currentProduct.sizes.forEach((size,i)=>{if(size.priceConflicts&&size.priceConflicts.length)errors.push("Harga Size "+(i+1)+" berbeda pada data lama. Periksa Price dan Sale Price sebelum menyimpan.");});
     const ids=currentProduct.variants.map(v=>v.id);
     if(ids.some(id=>!id||!/^[a-z0-9]+$/.test(id)))errors.push("Variant ID tidak valid. Periksa nama produk, Color, dan Size.");
     if(new Set(ids).size!==ids.length)errors.push("Terdapat Variant ID duplikat dalam kombinasi Color dan Size.");
