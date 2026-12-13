@@ -49,7 +49,7 @@
     .product-info{flex:1;min-width:0}.product-name{font-size:14px;font-weight:700;line-height:1.4;overflow-wrap:anywhere}.product-meta{font-size:12px;color:var(--muted);margin-top:4px}.product-price{font-size:13px;font-weight:700;margin-top:7px}
     .product-actions{display:flex;gap:6px;margin-top:9px}.product-actions .btn{flex:1}
     .empty-state{text-align:center;padding:30px 16px}.empty-icon{width:52px;height:52px;display:grid;place-items:center;margin:0 auto 12px;border-radius:16px;background:var(--surface-muted);font-size:24px}
-    .variant-card{border:1px solid var(--border);border-radius:14px;padding:13px;background:#fff}.variant-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:13px}
+    .variant-card{border:1px solid var(--border);border-radius:12px;padding:9px;background:#fff}.variant-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}.variant-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.variant-grid .field-group{min-width:0}.variant-id{font:10px ui-monospace,SFMono-Regular,Consolas,monospace;color:var(--muted);overflow-wrap:anywhere;background:var(--surface-muted);border-radius:7px;padding:5px 7px}.variant-card .field{min-height:40px;padding:8px 10px;font-size:14px}.variant-card .field-label{font-size:11px;margin-bottom:4px}.variant-card .image-preview{width:48px;height:48px}.variant-card .upload-row{gap:7px}
     .array-list{display:flex;flex-direction:column;gap:8px}.array-item{display:flex;align-items:center;gap:7px}.array-item .field{flex:1}
     .image-preview{width:76px;height:76px;border-radius:12px;object-fit:cover;border:1px solid var(--border);background:var(--surface-muted)}
     .upload-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.upload-row input{display:none}
@@ -127,6 +127,8 @@
   let products = [];
   let currentProduct = null;
   let currentId = null;
+  let currentIds = [];
+  let currentGroupId = null;
   let currentPage = "home";
   let filter = "all";
   let searchTerm = "";
@@ -142,23 +144,43 @@
   function createEmptyProduct(){const obj={};Object.keys(productSchema).forEach(key=>{const def=productSchema[key];obj[key]=key==="variants"?[createEmptyVariant()]:defaultValue(def);});return obj;}
   function createEmptyVariant(){const fields=productSchema.variants.fields;const obj={};Object.keys(fields).forEach(key=>obj[key]=defaultValue(fields[key]));return obj;}
   function normalizeArray(value){if(Array.isArray(value))return value.filter(Boolean);if(typeof value==="string"&&value.trim())return value.split(/\r?\n|\s*,\s*/).map(x=>x.trim()).filter(Boolean);return [];}
-  function fromApi(row){
+  function normalizeId(value){return String(value==null?"":value).toLowerCase().replace(/[^a-z0-9]/g,"");}
+  function generateVariantId(title,color,size){return normalizeId(title)+normalizeId(color)+normalizeId(size);}
+  function syncGeneratedIds(){
+    if(!currentProduct)return;
+    currentProduct.variants.forEach(v=>{v.id=generateVariantId(currentProduct.title,v.color,v.size);});
+    currentProduct.item_group_id=currentProduct.variants.length>1?normalizeId(currentProduct.title):"";
+  }
+  function fromApiRows(rows){
+    const list=Array.isArray(rows)?rows.filter(Boolean):[];
+    const row=list[0]||{};
     const p=createEmptyProduct();
     Object.keys(productSchema).forEach(key=>{
-      if(key==="variants"||key==="additional_image_link")return;
+      if(key==="variants"||key==="additional_image_link"||key==="item_group_id")return;
       if(row[key]!==undefined&&row[key]!==null)p[key]=row[key];
     });
-    p.additional_image_link=normalizeArray(row.additional_image_link);
-    p.variants=[{
-      id:"",
-      color:row.color||"",
-      image_link:row.image_link||"",
-      additional_image_link:[],
-      size:row.size||"",
-      price:Number(row.price||0),
-      sale_price:Number(row.sale_price||0)
-    }];
+    p.item_group_id=list.length>1?(row.item_group_id||normalizeId(row.title)):"";
+    p.additional_image_link=[];
+    p.variants=list.map(item=>({
+      id:item.id||"",
+      color:item.color||"",
+      image_link:item.image_link||"",
+      additional_image_link:normalizeArray(item.additional_image_link),
+      size:item.size||"",
+      price:Number(item.price||0),
+      sale_price:Number(item.sale_price||0)
+    }));
+    if(!p.variants.length)p.variants=[createEmptyVariant()];
     return p;
+  }
+  function productGroups(){
+    const groups=new Map();
+    products.forEach(row=>{
+      const key=row.item_group_id?("group:"+row.item_group_id):("single:"+row.id);
+      if(!groups.has(key))groups.set(key,{key,groupId:row.item_group_id||"",rows:[]});
+      groups.get(key).rows.push(row);
+    });
+    return Array.from(groups.values());
   }
   function toOutput(){return {produk:[clone(currentProduct)]};}
   function showToast(message,type){
@@ -188,8 +210,9 @@
   function formatPrice(value){const n=Number(value);return Number.isFinite(n)&&n>0?new Intl.NumberFormat("id-ID",{style:"currency",currency:"IDR",maximumFractionDigits:0}).format(n):"Harga belum diatur";}
   function renderHome(){
     currentPage="home";
-    const visible=products.filter(p=>{
-      const matches=(String(p.title||"")+" "+String(p.brand||"")+" "+String(p.id||"")+" "+String(p.product_type||"")).toLowerCase().includes(searchTerm.toLowerCase());
+    const visible=productGroups().filter(group=>{
+      const p=group.rows[0]||{};
+      const matches=(String(p.title||"")+" "+String(p.brand||"")+" "+group.rows.map(r=>r.id).join(" ")+" "+String(p.product_type||"")).toLowerCase().includes(searchTerm.toLowerCase());
       return matches&&(filter==="all"||p.availability===filter);
     });
     main.innerHTML=
@@ -213,19 +236,40 @@
     main.querySelectorAll("[data-edit]").forEach(btn=>btn.addEventListener("click",()=>openEditor(btn.dataset.edit)));
     main.querySelectorAll("[data-delete]").forEach(btn=>btn.addEventListener("click",async()=>{const id=btn.dataset.delete;const ok=await confirmAction("Hapus produk?","Produk ini akan dihapus secara permanen.");if(ok)deleteProduct(id);}));
   }
-  function productCard(p){
+  function productCard(group){
+    const p=group.rows[0]||{};
     const img=p.image_link||"";
-    return '<article class="product-card"><img class="product-thumb" src="'+esc(img||"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100' height='100'%3E%3Crect width='100%25' height='100%25' fill='%23f1f5f9'/%3E%3Ctext x='50%25' y='54%25' text-anchor='middle' fill='%2394a3b8' font-size='12'%3ENo image%3C/text%3E%3C/svg%3E")+'" alt="" onerror="this.style.visibility=\'hidden\'"><div class="product-info"><div class="product-name">'+esc(p.title||"Tanpa nama")+'</div><div class="product-meta">'+esc(p.brand||"Tanpa brand")+' · '+esc(p.product_type||"Tanpa kategori")+'</div><div class="product-price">'+formatPrice(p.sale_price||p.price)+'</div><div class="row" style="margin-top:6px"><span class="badge '+(p.availability==="in_stock"?"badge-success":p.availability==="out_of_stock"?"badge-danger":"badge-warning")+'">'+esc(p.availability||"status tidak diketahui")+'</span></div><div class="product-actions"><button class="btn btn-secondary btn-small" data-edit="'+esc(p.id)+'">Edit</button><button class="btn btn-danger btn-small" data-delete="'+esc(p.id)+'">Hapus</button></div></div></article>';
+    const key=group.groupId?("group:"+group.groupId):p.id;
+    const label=group.rows.length>1?(group.rows.length+" variants"):"1 variant";
+    return '<article class="product-card"><img class="product-thumb" src="'+esc(img||"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100' height='100'%3E%3Crect width='100%25' height='100%25' fill='%23f1f5f9'/%3E%3Ctext x='50%25' y='54%25' text-anchor='middle' fill='%2394a3b8' font-size='12'%3ENo image%3C/text%3E%3C/svg%3E")+'" alt="" onerror="this.style.visibility=\'hidden\'"><div class="product-info"><div class="product-name">'+esc(p.title||"Tanpa nama")+'</div><div class="product-meta">'+esc(p.brand||"Tanpa brand")+' · '+esc(p.product_type||"Tanpa kategori")+' · '+label+'</div><div class="product-price">'+formatPrice(p.sale_price||p.price)+'</div><div class="row" style="margin-top:6px"><span class="badge '+(p.availability==="in_stock"?"badge-success":p.availability==="out_of_stock"?"badge-danger":"badge-warning")+'">'+esc(p.availability||"status tidak diketahui")+'</span></div><div class="product-actions"><button class="btn btn-secondary btn-small" data-edit="'+esc(key)+'">Edit</button><button class="btn btn-danger btn-small" data-delete="'+esc(key)+'">Hapus</button></div></div></article>';
   }
-  function openEditor(id){
-    currentId=id||null;
-    if(id){
-      const row=products.find(p=>String(p.id)===String(id));
-      if(row){currentProduct=fromApi(row);renderEditor();return;}
-      currentProduct=createEmptyProduct();
-      currentPage="edit";renderEditor();
-      api("?id="+encodeURIComponent(id)).then(r=>{currentProduct=fromApi(r.data||{});renderEditor();}).catch(e=>{showToast(e.message,"error");renderHome();});
-    }else{currentProduct=createEmptyProduct();renderEditor();}
+  async function openEditor(id){
+    currentId=null;currentIds=[];currentGroupId=null;
+    if(!id){currentProduct=createEmptyProduct();syncGeneratedIds();renderEditor();return;}
+    try{
+      let rows=[];
+      if(String(id).startsWith("group:")){
+        const groupId=String(id).slice(6);
+        const result=await api("?group_id="+encodeURIComponent(groupId));
+        rows=Array.isArray(result.data)?result.data:[];
+      }else{
+        const row=products.find(p=>String(p.id)===String(id));
+        if(row&&row.item_group_id){
+          const result=await api("?group_id="+encodeURIComponent(row.item_group_id));
+          rows=Array.isArray(result.data)?result.data:[];
+        }else if(row){rows=[row];}
+        else{
+          const result=await api("?id="+encodeURIComponent(id));
+          rows=result.data?[result.data]:[];
+        }
+      }
+      if(!rows.length)throw new Error("Produk tidak ditemukan.");
+      currentIds=rows.map(row=>String(row.id));
+      currentId=currentIds[0]||null;
+      currentGroupId=rows[0].item_group_id||null;
+      currentProduct=fromApiRows(rows);
+      renderEditor();
+    }catch(error){showToast(error.message,"error");renderHome();}
   }
   function fieldHtml(key,def,value,path){
     const id="f_"+path.replace(/[^a-zA-Z0-9_-]/g,"_");
@@ -250,8 +294,9 @@
   }
   function renderVariant(variant,index){
     const fields=productSchema.variants.fields;
-    let html='<div class="variant-card"><div class="variant-head"><div class="row"><strong style="font-size:13px">Variant '+(index+1)+'</strong><span class="badge">'+esc(variant.color||variant.size||"Baru")+'</span></div>'+(currentProduct.variants.length>1?'<button class="btn btn-danger btn-small" data-remove-variant="'+index+'">Hapus</button>':"")+'</div><div class="form-grid">';
+    let html='<div class="variant-card"><div class="variant-head"><div style="min-width:0"><div class="row"><strong style="font-size:12px">Variant '+(index+1)+'</strong><span class="badge">'+esc(variant.color||variant.size||"Baru")+'</span></div><div class="variant-id" data-variant-id="'+index+'">'+esc(variant.id||generateVariantId(currentProduct.title,variant.color,variant.size))+'</div></div>'+(currentProduct.variants.length>1?'<button class="btn btn-danger btn-small" data-remove-variant="'+index+'">Hapus</button>':"")+'</div><div class="variant-grid">';
     Object.keys(fields).forEach(key=>{
+      if(key==="id")return;
       const def=fields[key];
       html+=key==="additional_image_link"?renderArray(key,def,variant[key],"variants."+index+"."+key):fieldHtml(key,def,variant[key],"variants."+index+"."+key);
     });
@@ -264,21 +309,29 @@
     html+='<div class="stack">';
     html+='<section class="card section"><div class="section-title"><h2>Informasi Produk</h2><span class="badge">Produk</span></div><div class="form-grid">';
     Object.keys(productSchema).forEach(key=>{
-      const def=productSchema[key];if(key==="variants")return;
+      const def=productSchema[key];if(key==="variants"||key==="item_group_id")return;
       html+=key==="additional_image_link"?renderArray(key,def,currentProduct[key],key):fieldHtml(key,def,currentProduct[key],key);
     });
     html+='</div></section>';
-    html+='<section class="section"><div class="section-title"><h2>Varian Produk</h2><button class="btn btn-primary btn-small" id="addVariant">＋ Variant</button></div><div class="notice notice-info">Setiap variant dapat memiliki warna, ukuran, gambar, dan harga sendiri. Backend saat ini hanya menyimpan satu variant dalam kolom produk yang tersedia.</div><div class="stack" id="variantList">'+currentProduct.variants.map(renderVariant).join("")+'</div></section>';
+    html+='<section class="section"><div class="section-title"><h2>Varian Produk</h2><button class="btn btn-primary btn-small" id="addVariant">＋ Variant</button></div><div class="notice notice-info">ID variant dibuat otomatis dari nama produk + warna + ukuran. Item Group ID hanya aktif jika terdapat lebih dari satu variant.</div><div class="stack" id="variantList">'+currentProduct.variants.map(renderVariant).join("")+'</div><div class="small muted" id="groupIdPreview">Item Group ID: '+esc(currentProduct.variants.length>1?normalizeId(currentProduct.title):"—")+'</div></section>';
     html+='<section class="card json-panel"><div class="section-title"><h2>JSON Data</h2><button class="btn btn-outline btn-small" id="toggleJson">Tampilkan JSON</button></div><div id="jsonTools" class="hidden"><div class="row" style="flex-wrap:wrap"><button class="btn btn-secondary btn-small" id="copyJson">Salin</button><button class="btn btn-secondary btn-small" id="downloadJson">Export JSON</button><label class="btn btn-secondary btn-small" for="importJsonFile">Import JSON</label><input class="hidden" id="importJsonFile" type="file" accept="application/json,.json"></div><textarea class="field" id="jsonOutput" spellcheck="false"></textarea><div class="small muted">Format data: { produk: [ ... ] }. Import akan mengganti data form saat ini.</div></div></section>';
-    html+='<div id="compatibilityNotice" class="notice notice-warning">Sebelum menyimpan, pastikan hanya satu variant yang digunakan dan Shop ID kosong. Kedua data tersebut belum didukung oleh API saat ini.</div>';
+
     html+='</div>';
     main.innerHTML=html;
     bottom.innerHTML='<div class="bottom-actions"><button class="btn btn-secondary" id="cancelEdit">Batal</button><button class="btn btn-primary" id="saveProduct">Simpan Produk</button></div>';
     $("backHome").addEventListener("click",()=>renderHome());
     $("cancelEdit").addEventListener("click",()=>renderHome());
-    $("addVariant").addEventListener("click",()=>{currentProduct.variants.push(createEmptyVariant());renderEditor();});
-    main.querySelectorAll("[data-remove-variant]").forEach(btn=>btn.addEventListener("click",()=>{currentProduct.variants.splice(Number(btn.dataset.removeVariant),1);if(!currentProduct.variants.length)currentProduct.variants.push(createEmptyVariant());renderEditor();}));
-    main.querySelectorAll("[data-path]").forEach(input=>input.addEventListener("input",()=>{setPath(currentProduct,input.dataset.path,input.type==="number"?(input.value===""?0:Number(input.value)):input.value);updateJsonIfVisible();}));
+    $("addVariant").addEventListener("click",()=>{currentProduct.variants.push(createEmptyVariant());syncGeneratedIds();renderEditor();});
+    main.querySelectorAll("[data-remove-variant]").forEach(btn=>btn.addEventListener("click",()=>{currentProduct.variants.splice(Number(btn.dataset.removeVariant),1);if(!currentProduct.variants.length)currentProduct.variants.push(createEmptyVariant());syncGeneratedIds();renderEditor();}));
+    main.querySelectorAll("[data-path]").forEach(input=>input.addEventListener("input",()=>{
+      setPath(currentProduct,input.dataset.path,input.type==="number"?(input.value===""?0:Number(input.value)):input.value);
+      if(input.dataset.path==="title"||/^variants\\.\\d+\\.(color|size)$/.test(input.dataset.path)){
+        syncGeneratedIds();
+        main.querySelectorAll("[data-variant-id]").forEach(node=>{const i=Number(node.dataset.variantId);node.textContent=currentProduct.variants[i]?.id||"";});
+        const groupPreview=$("groupIdPreview");if(groupPreview)groupPreview.textContent="Item Group ID: "+(currentProduct.variants.length>1?currentProduct.item_group_id:"—");
+      }
+      updateJsonIfVisible();
+    }));
     main.querySelectorAll("[data-array-path]").forEach(input=>input.addEventListener("input",()=>{const arr=getPath(currentProduct,input.dataset.arrayPath);arr[Number(input.dataset.index)]=input.value;updateJsonIfVisible();}));
     main.querySelectorAll("[data-add-array]").forEach(btn=>btn.addEventListener("click",()=>{getPath(currentProduct,btn.dataset.addArray).push("");renderEditor();}));
     main.querySelectorAll("[data-remove-array]").forEach(btn=>btn.addEventListener("click",()=>{getPath(currentProduct,btn.dataset.removeArray).splice(Number(btn.dataset.index),1);renderEditor();}));
@@ -305,19 +358,22 @@
           if(Array.isArray(p.variants)&&p.variants.length)next.variants=p.variants.map(v=>{const n=createEmptyVariant();Object.keys(n).forEach(k=>{if(v[k]!==undefined)n[k]=v[k];});return n;});
         }else if(p[key]!==undefined)next[key]=key==="additional_image_link"?normalizeArray(p[key]):p[key];
       });
-      currentProduct=next;renderEditor();showToast("JSON berhasil diimpor.","success");
+      currentProduct=next;syncGeneratedIds();renderEditor();showToast("JSON berhasil diimpor.","success");
     }catch(error){showToast(error.message,"error");}
     event.target.value="";
   }
   function validateProduct(){
     const errors=[];
+    syncGeneratedIds();
     if(!String(currentProduct.title||"").trim())errors.push("Nama Produk wajib diisi.");
     if(!currentProduct.availability)errors.push("Ketersediaan wajib dipilih.");
     if(!currentProduct.condition)errors.push("Kondisi wajib dipilih.");
     if(!Array.isArray(currentProduct.variants)||currentProduct.variants.length===0)errors.push("Minimal satu variant harus tersedia.");
-    if(currentProduct.variants.length>1)errors.push("API saat ini belum mendukung lebih dari satu variant. Export JSON untuk mempertahankan semua variant.");
-    if(String(currentProduct.shop_id||"").trim())errors.push("Shop ID belum diizinkan oleh API. Kosongkan field ini agar data tidak hilang.");
-    if(currentProduct.variants[0]&&String(currentProduct.variants[0].id||"").trim())errors.push("Variant ID belum didukung oleh API saat ini.");
+    const ids=currentProduct.variants.map(v=>v.id);
+    if(ids.some(id=>!id||!/^[a-z0-9]+$/.test(id)))errors.push("Variant ID tidak valid. Periksa nama produk, warna, dan ukuran.");
+    if(new Set(ids).size!==ids.length)errors.push("Terdapat Variant ID duplikat dalam produk ini.");
+    const existingCollision=products.some(row=>ids.includes(String(row.id))&&!currentIds.includes(String(row.id)));
+    if(existingCollision)errors.push("Variant ID sudah digunakan oleh produk lain.");
     const link=currentProduct.link;if(link&&!isValidUrl(link))errors.push("Link Produk harus berupa URL yang valid.");
     currentProduct.additional_image_link.forEach((url,i)=>{if(url&&!isValidUrl(url))errors.push("URL gambar tambahan produk ke-"+(i+1)+" tidak valid.");});
     currentProduct.variants.forEach((v,i)=>{
@@ -328,40 +384,44 @@
     return errors;
   }
   function isValidUrl(value){try{const u=new URL(value);return u.protocol==="http:"||u.protocol==="https:";}catch(_){return false;}}
-  function buildApiPayload(){
-    const v=currentProduct.variants[0]||createEmptyVariant();
-    const payload={
+  function buildApiRows(){
+    syncGeneratedIds();
+    const grouped=currentProduct.variants.length>1;
+    return currentProduct.variants.map(v=>({
+      id:v.id,
       title:String(currentProduct.title||"").trim(),
       description:currentProduct.description||"",
       availability:currentProduct.availability,
       condition:currentProduct.condition,
-      link:currentProduct.link||"",
+      link:currentProduct.link||undefined,
       brand:currentProduct.brand||"",
-      item_group_id:currentProduct.item_group_id||"",
+      item_group_id:grouped?currentProduct.item_group_id:null,
       product_type:currentProduct.product_type||"",
-      quantity_to_sell_on_facebook:Number(currentProduct.quantity_to_sell_on_facebook||0),
+      quantity_to_sell_on_facebook:currentProduct.quantity_to_sell_on_facebook===""?undefined:Number(currentProduct.quantity_to_sell_on_facebook),
+      shop_id:currentProduct.shop_id||null,
       color:v.color||"",
       size:v.size||"",
       price:Number(v.price||0),
       sale_price:Number(v.sale_price||0),
       image_link:v.image_link||"",
-      additional_image_link:(currentProduct.additional_image_link||[]).filter(Boolean).join("\n")
-    };
-    return payload;
+      additional_image_link:(v.additional_image_link||[]).filter(Boolean).join("\n")||(currentProduct.additional_image_link||[]).filter(Boolean).join("\n")
+    }));
   }
   async function saveProduct(){
     if(busy)return;
-    const errors=validateProduct();if(errors.length){showToast(errors[0],"error");$("compatibilityNotice").textContent=errors.join(" ");$("compatibilityNotice").className="notice notice-danger";return;}
+    const errors=validateProduct();if(errors.length){showToast(errors[0],"error");return;}
     busy=true;const btn=$("saveProduct");btn.disabled=true;btn.innerHTML='<span class="spinner"></span> Menyimpan…';
     try{
-      const payload=buildApiPayload();
-      let result;
-      if(currentId){result=await api("?id="+encodeURIComponent(currentId),{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});}
-      else{result=await api("",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});currentId=result.data&&result.data.id;}
-      if(!currentId)throw new Error("API tidak mengembalikan ID produk. Periksa hasil penyimpanan di dashboard.");
-      currentProduct=fromApi(result.data||Object.assign({id:currentId},payload));
-      showToast("Produk berhasil disimpan.","success");
-      await loadProducts(true);renderHome();
+      const rows=buildApiRows();
+      const result=await api("?action=save_group",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({old_ids:currentIds,rows})});
+      const savedRows=Array.isArray(result.data)?result.data:[];
+      if(!savedRows.length)throw new Error("API tidak mengembalikan data variant setelah penyimpanan.");
+      currentIds=savedRows.map(row=>String(row.id));
+      currentId=currentIds[0]||null;
+      showToast("Produk dan "+savedRows.length+" variant berhasil disimpan.","success");
+      busy=false;
+      await loadProducts(true);
+      renderHome();
     }catch(error){showToast(error.message,"error");}
     finally{busy=false;}
   }
@@ -398,8 +458,12 @@
     input.value="";
   }
   async function deleteProduct(id){
-    try{await api("?id="+encodeURIComponent(id),{method:"DELETE"});showToast("Produk dihapus.","success");await loadProducts(true);}
-    catch(error){showToast(error.message,"error");}
+    try{
+      const target=String(id);
+      if(target.startsWith("group:"))await api("?group_id="+encodeURIComponent(target.slice(6)),{method:"DELETE"});
+      else await api("?id="+encodeURIComponent(target),{method:"DELETE"});
+      showToast("Produk dihapus.","success");await loadProducts(true);
+    }catch(error){showToast(error.message,"error");}
   }
   function confirmAction(title,message){
     $("dialogTitle").textContent=title;$("dialogMessage").textContent=message;$("confirmDialog").showModal();
