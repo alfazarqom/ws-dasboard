@@ -373,6 +373,7 @@
     const ids=currentProduct.variants.map(v=>v.id);
     if(ids.some(id=>!id||!/^[a-z0-9]+$/.test(id)))errors.push("Variant ID tidak valid. Periksa nama produk, warna, dan ukuran.");
     if(new Set(ids).size!==ids.length)errors.push("Terdapat Variant ID duplikat dalam produk ini.");
+    if(currentProduct.variants.length>1&&!currentProduct.item_group_id)errors.push("Item Group ID tidak valid. Periksa nama produk.");
     const existingCollision=products.some(row=>ids.includes(String(row.id))&&!currentIds.includes(String(row.id)));
     if(existingCollision)errors.push("Variant ID sudah digunakan oleh produk lain.");
     const link=currentProduct.link;if(link&&!isValidUrl(link))errors.push("Link Produk harus berupa URL yang valid.");
