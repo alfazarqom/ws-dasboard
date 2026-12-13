@@ -392,7 +392,7 @@
       const url=result.publicUrl||result.data&&result.data.additional_image_link||"";
       if(!url)throw new Error("Upload berhasil tetapi URL gambar tidak ditemukan.");
       if(!currentProduct.additional_image_link.includes(url))currentProduct.additional_image_link.push(url);
-      await api("?id="+encodeURIComponent(currentId),{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({additional_image_link:currentProduct.additional_image_link.join("\\n")})});
+      await api("?id="+encodeURIComponent(currentId),{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({additional_image_link:currentProduct.additional_image_link.join(String.fromCharCode(10))})});
       renderEditor();showToast("Gambar tambahan berhasil diunggah.","success");
     }catch(error){showToast(error.message,"error");}
     input.value="";
