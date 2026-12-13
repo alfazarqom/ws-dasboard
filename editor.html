@@ -379,7 +379,6 @@
     currentProduct.variants.forEach((v,i)=>{
       if(v.image_link&&!isValidUrl(v.image_link))errors.push("URL gambar variant "+(i+1)+" tidak valid.");
       (v.additional_image_link||[]).forEach((url,j)=>{if(url&&!isValidUrl(url))errors.push("URL gambar tambahan variant "+(i+1)+" ke-"+(j+1)+" tidak valid.");});
-      if((v.additional_image_link||[]).filter(Boolean).length)errors.push("Gambar tambahan khusus variant belum dapat disimpan terpisah oleh backend. Gunakan Export JSON untuk mempertahankan data ini.");
     });
     return errors;
   }
