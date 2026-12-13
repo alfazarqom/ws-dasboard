@@ -1,0 +1,395 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#ffffff">
+  <meta name="description" content="Editor produk WS Dashboard.">
+  <title>WS Produk — Editor</title>
+  <style>
+    :root{color-scheme:light;--primary:#059669;--primary-dark:#047857;--primary-soft:#d1fae5;--bg:#f8fafc;--surface:#fff;--surface-muted:#f1f5f9;--border:#e2e8f0;--text:#0f172a;--muted:#64748b;--subtle:#94a3b8;--success:#16a34a;--success-bg:#dcfce7;--warning:#d97706;--warning-bg:#fef3c7;--danger:#dc2626;--danger-bg:#fee2e2;--info:#2563eb;--info-bg:#dbeafe}
+    *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+    html,body{width:100%;height:100%;min-height:0;margin:0;background:var(--bg);overscroll-behavior:none}
+    body{overflow:hidden;color:var(--text);font-family:Inter,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+    button,input,select,textarea{font:inherit}
+    button{cursor:pointer}
+    .app-shell{display:flex;flex-direction:column;width:100%;max-width:500px;height:100%;min-height:0;margin-inline:auto;background:var(--bg);border-inline:1px solid #edf1f5}
+    .app-header,.app-bottom{flex:0 0 auto;background:var(--surface)}
+    .app-header{padding:14px 16px;border-bottom:1px solid var(--border)}
+    .app-main{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:18px 16px 24px}
+    .app-bottom{padding:12px 16px calc(12px + env(safe-area-inset-bottom));border-top:1px solid var(--border)}
+    .brand-row,.row,.row-between,.actions{display:flex;align-items:center;gap:10px}
+    .row-between{justify-content:space-between}
+    .brand-mark{width:38px;height:38px;display:grid;place-items:center;border-radius:12px;background:var(--primary-soft);color:var(--primary-dark);font-weight:800}
+    .brand-title{font-size:16px;font-weight:750;line-height:1.2}.muted{color:var(--muted)}.subtle{color:var(--subtle)}.small{font-size:12px}.tiny{font-size:11px}
+    h1{font-size:24px;line-height:1.25;margin:0;font-weight:750}h2{font-size:17px;margin:0;font-weight:700}h3{font-size:14px;margin:0;font-weight:700}
+    p{line-height:1.5}.page-intro{margin-bottom:18px}.page-intro p{margin:6px 0 0;color:var(--muted);font-size:13px}
+    .card{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:16px;box-shadow:0 1px 3px rgba(15,23,42,.04)}
+    .stack{display:flex;flex-direction:column;gap:14px}.section{display:flex;flex-direction:column;gap:12px}.section-title{display:flex;align-items:center;justify-content:space-between;gap:8px}
+    .btn{display:inline-flex;min-height:44px;align-items:center;justify-content:center;gap:8px;border:1px solid transparent;border-radius:12px;padding:10px 14px;font-size:14px;font-weight:650;line-height:1.2;transition:transform .15s,opacity .15s;background:transparent}
+    .btn:active{transform:scale(.98)}.btn:disabled{opacity:.5;cursor:not-allowed}
+    .btn-primary{background:var(--primary);color:white}.btn-primary:hover{background:var(--primary-dark)}
+    .btn-secondary{background:var(--surface-muted);color:var(--text);border-color:var(--border)}
+    .btn-outline{background:white;color:var(--text);border-color:var(--border)}
+    .btn-danger{background:var(--danger-bg);color:var(--danger);border-color:#fecaca}
+    .btn-block{width:100%}.btn-small{min-height:36px;padding:7px 10px;font-size:12px;border-radius:10px}
+    .icon-btn{width:42px;height:42px;display:grid;place-items:center;border:1px solid var(--border);border-radius:12px;background:white;color:var(--text);font-size:18px}
+    .field{display:block;width:100%;min-width:0;min-height:48px;border:1px solid var(--border);background:var(--surface);color:var(--text);border-radius:10px;padding:11px 13px;outline:none;font-size:16px;transition:border-color .15s,box-shadow .15s}
+    .field:focus{border-color:var(--primary);box-shadow:0 0 0 3px rgba(5,150,105,.12)}.field::placeholder{color:var(--subtle)}
+    textarea.field{min-height:104px;resize:vertical}.field-label{display:block;margin-bottom:7px;font-size:13px;font-weight:650}.required{color:var(--danger)}
+    .field-wrap{min-width:0}.field-help{font-size:11px;color:var(--muted);margin-top:5px}.field-error{font-size:12px;color:var(--danger);margin-top:5px}
+    .form-grid{display:grid;grid-template-columns:1fr;gap:14px}.field-group{display:flex;flex-direction:column;gap:5px}
+    .badge{display:inline-flex;align-items:center;padding:5px 9px;border-radius:999px;background:var(--surface-muted);color:var(--muted);font-size:11px;font-weight:700}
+    .badge-success{background:var(--success-bg);color:var(--success)}.badge-warning{background:var(--warning-bg);color:var(--warning)}.badge-danger{background:var(--danger-bg);color:var(--danger)}
+    .summary-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.summary-value{font-size:22px;font-weight:750;margin-top:5px}
+    .search-row{display:flex;gap:8px}.search-row .field{flex:1}
+    .filter-row{display:flex;gap:7px;overflow-x:auto;padding:2px 0}.filter-chip{white-space:nowrap;border:1px solid var(--border);border-radius:999px;padding:8px 12px;background:white;color:var(--muted);font-size:12px;font-weight:650}.filter-chip.active{background:var(--primary-soft);border-color:#a7f3d0;color:var(--primary-dark)}
+    .product-list{display:flex;flex-direction:column;gap:10px}.product-card{display:flex;gap:12px;align-items:flex-start;background:white;border:1px solid var(--border);border-radius:16px;padding:12px}
+    .product-thumb{width:82px;height:82px;flex:0 0 82px;object-fit:cover;border-radius:12px;background:var(--surface-muted)}
+    .product-info{flex:1;min-width:0}.product-name{font-size:14px;font-weight:700;line-height:1.4;overflow-wrap:anywhere}.product-meta{font-size:12px;color:var(--muted);margin-top:4px}.product-price{font-size:13px;font-weight:700;margin-top:7px}
+    .product-actions{display:flex;gap:6px;margin-top:9px}.product-actions .btn{flex:1}
+    .empty-state{text-align:center;padding:30px 16px}.empty-icon{width:52px;height:52px;display:grid;place-items:center;margin:0 auto 12px;border-radius:16px;background:var(--surface-muted);font-size:24px}
+    .variant-card{border:1px solid var(--border);border-radius:14px;padding:13px;background:#fff}.variant-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:13px}
+    .array-list{display:flex;flex-direction:column;gap:8px}.array-item{display:flex;align-items:center;gap:7px}.array-item .field{flex:1}
+    .image-preview{width:76px;height:76px;border-radius:12px;object-fit:cover;border:1px solid var(--border);background:var(--surface-muted)}
+    .upload-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.upload-row input{display:none}
+    .notice{padding:11px 12px;border-radius:12px;font-size:12px;line-height:1.5}.notice-info{background:var(--info-bg);color:#1e40af}.notice-warning{background:var(--warning-bg);color:#92400e}.notice-danger{background:var(--danger-bg);color:#991b1b}
+    .json-panel{display:flex;flex-direction:column;gap:9px}.json-panel textarea{min-height:190px;font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:12px;line-height:1.5}
+    .toast{position:fixed;z-index:30;left:50%;bottom:24px;transform:translate(-50%,20px);opacity:0;pointer-events:none;max-width:min(460px,calc(100vw - 32px));padding:12px 16px;border-radius:12px;background:#0f172a;color:white;font-size:13px;box-shadow:0 8px 28px rgba(15,23,42,.2);transition:.2s}
+    .toast.show{opacity:1;transform:translate(-50%,0)}.toast.error{background:#991b1b}.toast.success{background:#166534}
+    .spinner{width:16px;height:16px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;display:inline-block;animation:spin .7s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
+    .hidden{display:none!important}.divider{height:1px;background:var(--border);margin:2px 0}
+    .bottom-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}.bottom-actions.single{grid-template-columns:1fr}
+    dialog{width:min(440px,calc(100% - 32px));border:0;border-radius:18px;padding:20px;box-shadow:0 18px 60px rgba(15,23,42,.25)}dialog::backdrop{background:rgba(15,23,42,.42)}.dialog-actions{display:flex;gap:8px;margin-top:18px}.dialog-actions>*{flex:1}
+    @media(min-width:700px){body{background:#eef2f7}.app-shell{box-shadow:0 0 0 1px rgba(15,23,42,.04)}}
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="app-header">
+      <div class="row-between">
+        <div class="brand-row">
+          <div class="brand-mark">WS</div>
+          <div><div class="brand-title">WS Produk</div><div class="tiny muted">Product Editor</div></div>
+        </div>
+        <div class="row">
+          <span id="connectionBadge" class="badge">Menghubungkan…</span>
+          <button class="icon-btn" id="headerRefresh" aria-label="Refresh" title="Refresh">↻</button>
+        </div>
+      </div>
+    </header>
+    <main class="app-main" id="mainContent" tabindex="-1"></main>
+    <footer class="app-bottom" id="bottomActions"></footer>
+  </div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <dialog id="confirmDialog">
+    <h2 id="dialogTitle">Konfirmasi</h2>
+    <p id="dialogMessage" class="muted" style="font-size:13px"></p>
+    <div class="dialog-actions">
+      <button class="btn btn-secondary" id="dialogCancel">Batal</button>
+      <button class="btn btn-danger" id="dialogConfirm">Lanjutkan</button>
+    </div>
+  </dialog>
+
+<script>
+(function(){
+  "use strict";
+  const API_BASE = "https://mvwflakurihhakdrlteg.supabase.co/functions/v1/crud-ws-produk";
+  const PAGE_LIMIT = 50;
+  const schema = {
+    produk:[{
+      title:{type:"text",label:"Nama Produk",required:true,value:""},
+      description:{type:"textarea",label:"Deskripsi Produk",required:false,value:""},
+      availability:{type:"select",label:"Ketersediaan",options:["in_stock","out_of_stock","preorder"],required:true,value:"in_stock"},
+      condition:{type:"select",label:"Kondisi",options:["new","used","refurbished"],required:true,value:"new"},
+      link:{type:"url",label:"Link Produk",required:false,value:""},
+      brand:{type:"text",label:"Brand",required:false,value:""},
+      item_group_id:{type:"text",label:"Item Group ID",required:false,value:""},
+      product_type:{type:"text",label:"Kategori Produk",required:false,value:""},
+      quantity_to_sell_on_facebook:{type:"number",label:"Jumlah Stok",required:false,value:0},
+      shop_id:{type:"text",label:"Shop ID",required:false,value:""},
+      additional_image_link:{type:"array",item_type:"url",label:"Gambar Tambahan Produk",required:false,value:[]},
+      variants:{type:"array",label:"Varian Produk",required:true,multiple:true,fields:{
+        id:{type:"text",label:"Variant ID",value:""},
+        color:{type:"text",label:"Warna",value:""},
+        image_link:{type:"image",label:"Gambar Varian",value:""},
+        additional_image_link:{type:"array",item_type:"url",label:"Gambar Tambahan Varian",value:[]},
+        size:{type:"text",label:"Ukuran",value:""},
+        price:{type:"number",label:"Harga",value:0},
+        sale_price:{type:"number",label:"Harga Diskon",value:0}
+      }}
+    }]
+  };
+  const productSchema = schema.produk[0];
+  const $ = id => document.getElementById(id);
+  const main = $("mainContent");
+  const bottom = $("bottomActions");
+  let products = [];
+  let currentProduct = null;
+  let currentId = null;
+  let currentPage = "home";
+  let filter = "all";
+  let searchTerm = "";
+  let offset = 0;
+  let hasMore = false;
+  let busy = false;
+  let toastTimer = null;
+  let confirmResolver = null;
+
+  function esc(value){return String(value == null ? "" : value).replace(/[&<>"']/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+  function clone(value){return JSON.parse(JSON.stringify(value));}
+  function defaultValue(def){if(def.type==="array")return [];if(def.type==="number")return Number(def.value||0);return def.value==null?"":def.value;}
+  function createEmptyProduct(){const obj={};Object.keys(productSchema).forEach(key=>{const def=productSchema[key];obj[key]=key==="variants"?[createEmptyVariant()]:defaultValue(def);});return obj;}
+  function createEmptyVariant(){const fields=productSchema.variants.fields;const obj={};Object.keys(fields).forEach(key=>obj[key]=defaultValue(fields[key]));return obj;}
+  function normalizeArray(value){if(Array.isArray(value))return value.filter(Boolean);if(typeof value==="string"&&value.trim())return value.split(/\r?\n|\s*,\s*/).map(x=>x.trim()).filter(Boolean);return [];}
+  function fromApi(row){
+    const p=createEmptyProduct();
+    Object.keys(productSchema).forEach(key=>{
+      if(key==="variants"||key==="additional_image_link")return;
+      if(row[key]!==undefined&&row[key]!==null)p[key]=row[key];
+    });
+    p.additional_image_link=normalizeArray(row.additional_image_link);
+    p.variants=[{
+      id:"",
+      color:row.color||"",
+      image_link:row.image_link||"",
+      additional_image_link:[],
+      size:row.size||"",
+      price:Number(row.price||0),
+      sale_price:Number(row.sale_price||0)
+    }];
+    return p;
+  }
+  function toOutput(){return {produk:[clone(currentProduct)]};}
+  function showToast(message,type){
+    const el=$("toast");el.textContent=message;el.className="toast show"+(type?" "+type:"");
+    clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.className="toast",3000);
+  }
+  function setConnection(connected){$("connectionBadge").textContent=connected?"API terhubung":"API tidak tersedia";$("connectionBadge").className="badge "+(connected?"badge-success":"badge-warning");}
+  async function api(path,options){
+    const response=await fetch(API_BASE+path,options||{});
+    let body={};try{body=await response.json();}catch(_){}
+    if(!response.ok)throw new Error(body.error||("Permintaan gagal ("+response.status+")"));
+    return body;
+  }
+  async function loadProducts(reset){
+    if(busy)return;
+    if(reset){offset=0;products=[];}
+    busy=true;renderHome();
+    try{
+      const result=await api("?limit="+PAGE_LIMIT+"&offset="+offset);
+      const rows=Array.isArray(result.data)?result.data:[];
+      products=reset?rows:products.concat(rows);
+      hasMore=rows.length===PAGE_LIMIT;offset=products.length;
+      setConnection(true);
+    }catch(error){setConnection(false);showToast(error.message,"error");}
+    finally{busy=false;renderHome();}
+  }
+  function formatPrice(value){const n=Number(value);return Number.isFinite(n)&&n>0?new Intl.NumberFormat("id-ID",{style:"currency",currency:"IDR",maximumFractionDigits:0}).format(n):"Harga belum diatur";}
+  function renderHome(){
+    currentPage="home";
+    const visible=products.filter(p=>{
+      const matches=(String(p.title||"")+" "+String(p.brand||"")+" "+String(p.id||"")+" "+String(p.product_type||"")).toLowerCase().includes(searchTerm.toLowerCase());
+      return matches&&(filter==="all"||p.availability===filter);
+    });
+    main.innerHTML=
+      '<div class="page-intro"><div class="row-between"><div><h1>Produk</h1><p>Kelola katalog produk Anda.</p></div><span class="badge">'+products.length+' produk</span></div></div>'+
+      '<div class="summary-grid" style="margin-bottom:16px"><div class="card"><div class="small muted">Total dimuat</div><div class="summary-value">'+products.length+'</div></div><div class="card"><div class="small muted">Produk tersedia</div><div class="summary-value">'+products.filter(p=>p.availability==="in_stock").length+'</div></div></div>'+
+      '<div class="section" style="margin-bottom:16px"><div class="search-row"><input id="searchInput" class="field" type="search" placeholder="Cari nama, brand, ID…" value="'+esc(searchTerm)+'"><button class="icon-btn" id="searchClear" aria-label="Hapus pencarian">×</button></div>'+
+      '<div class="filter-row"><button class="filter-chip '+(filter==="all"?"active":"")+'" data-filter="all">Semua</button><button class="filter-chip '+(filter==="in_stock"?"active":"")+'" data-filter="in_stock">Tersedia</button><button class="filter-chip '+(filter==="out_of_stock"?"active":"")+'" data-filter="out_of_stock">Habis</button><button class="filter-chip '+(filter==="preorder"?"active":"")+'" data-filter="preorder">Preorder</button></div></div>'+
+      '<div class="section"><div class="section-title"><h2>Daftar Produk</h2><span class="small muted">'+visible.length+' hasil</span></div>'+
+      (busy&&products.length===0?'<div class="card empty-state"><span class="spinner"></span><p class="muted">Memuat produk…</p></div>':
+      visible.length===0?'<div class="card empty-state"><div class="empty-icon">□</div><h3>Produk tidak ditemukan</h3><p class="small muted">Coba ubah pencarian atau tambahkan produk baru.</p><button class="btn btn-primary" id="emptyAdd">Tambah Produk</button></div>':
+      '<div class="product-list">'+visible.map(productCard).join("")+'</div>')+
+      (hasMore?'<button class="btn btn-outline btn-block" id="loadMore" '+(busy?'disabled':'')+'>'+(busy?'Memuat…':'Muat lebih banyak')+'</button>':'')+'</div>';
+    bottom.innerHTML='<div class="bottom-actions"><button class="btn btn-secondary" id="refreshProducts">↻ Refresh</button><button class="btn btn-primary" id="addProduct">＋ Tambah Produk</button></div>';
+    $("searchInput").addEventListener("input",e=>{searchTerm=e.target.value;const pos=e.target.selectionStart;renderHome();const input=$("searchInput");input.focus();input.setSelectionRange(pos,pos);});
+    $("searchClear").addEventListener("click",()=>{searchTerm="";renderHome();});
+    main.querySelectorAll("[data-filter]").forEach(btn=>btn.addEventListener("click",()=>{filter=btn.dataset.filter;renderHome();}));
+    $("refreshProducts").addEventListener("click",()=>loadProducts(true));
+    $("addProduct").addEventListener("click",()=>openEditor(null));
+    const emptyAdd=$("emptyAdd");if(emptyAdd)emptyAdd.addEventListener("click",()=>openEditor(null));
+    const loadMore=$("loadMore");if(loadMore)loadMore.addEventListener("click",()=>loadProducts(false));
+    main.querySelectorAll("[data-edit]").forEach(btn=>btn.addEventListener("click",()=>openEditor(btn.dataset.edit)));
+    main.querySelectorAll("[data-delete]").forEach(btn=>btn.addEventListener("click",async()=>{const id=btn.dataset.delete;const ok=await confirmAction("Hapus produk?","Produk ini akan dihapus secara permanen.");if(ok)deleteProduct(id);}));
+  }
+  function productCard(p){
+    const img=p.image_link||"";
+    return '<article class="product-card"><img class="product-thumb" src="'+esc(img||"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100' height='100'%3E%3Crect width='100%25' height='100%25' fill='%23f1f5f9'/%3E%3Ctext x='50%25' y='54%25' text-anchor='middle' fill='%2394a3b8' font-size='12'%3ENo image%3C/text%3E%3C/svg%3E")+'" alt="" onerror="this.style.visibility=\'hidden\'"><div class="product-info"><div class="product-name">'+esc(p.title||"Tanpa nama")+'</div><div class="product-meta">'+esc(p.brand||"Tanpa brand")+' · '+esc(p.product_type||"Tanpa kategori")+'</div><div class="product-price">'+formatPrice(p.sale_price||p.price)+'</div><div class="row" style="margin-top:6px"><span class="badge '+(p.availability==="in_stock"?"badge-success":p.availability==="out_of_stock"?"badge-danger":"badge-warning")+'">'+esc(p.availability||"status tidak diketahui")+'</span></div><div class="product-actions"><button class="btn btn-secondary btn-small" data-edit="'+esc(p.id)+'">Edit</button><button class="btn btn-danger btn-small" data-delete="'+esc(p.id)+'">Hapus</button></div></div></article>';
+  }
+  function openEditor(id){
+    currentId=id||null;
+    if(id){
+      const row=products.find(p=>String(p.id)===String(id));
+      if(row){currentProduct=fromApi(row);renderEditor();return;}
+      currentProduct=createEmptyProduct();
+      currentPage="edit";renderEditor();
+      api("?id="+encodeURIComponent(id)).then(r=>{currentProduct=fromApi(r.data||{});renderEditor();}).catch(e=>{showToast(e.message,"error");renderHome();});
+    }else{currentProduct=createEmptyProduct();renderEditor();}
+  }
+  function fieldHtml(key,def,value,path){
+    const id="f_"+path.replace(/[^a-zA-Z0-9_-]/g,"_");
+    const required=def.required?'<span class="required"> *</span>':"";
+    const label='<label class="field-label" for="'+id+'">'+esc(def.label||key)+required+'</label>';
+    const val=value==null?"":value;
+    let control="";
+    if(def.type==="textarea")control='<textarea class="field" id="'+id+'" data-path="'+esc(path)+'" placeholder="'+esc(def.label||"")+'">'+esc(val)+'</textarea>';
+    else if(def.type==="select")control='<select class="field" id="'+id+'" data-path="'+esc(path)+'">'+(def.options||[]).map(opt=>'<option value="'+esc(opt)+'" '+(String(opt)===String(val)?"selected":"")+'>'+esc(opt)+'</option>').join("")+'</select>';
+    else if(def.type==="image")control=imageField(id,path,val);
+    else control='<input class="field" id="'+id+'" data-path="'+esc(path)+'" type="'+(def.type==="number"?"number":def.type==="url"?"url":"text")+'" '+(def.type==="number"?'step="1"':'')+' value="'+esc(val)+'" placeholder="'+esc(def.label||"")+'">';
+    return '<div class="field-group">'+label+control+'</div>';
+  }
+  function imageField(id,path,value){
+    return '<div class="upload-row">'+(value?'<img class="image-preview" src="'+esc(value)+'" alt="Preview">':'<div class="image-preview" style="display:grid;place-items:center;color:var(--subtle)">Foto</div>')+
+      '<div class="stack" style="gap:6px;flex:1"><input class="field" id="'+id+'" data-path="'+esc(path)+'" type="url" placeholder="URL gambar" value="'+esc(value)+'"><label class="btn btn-outline btn-small" for="'+id+'_file">Upload gambar</label><input id="'+id+'_file" type="file" accept="image/jpeg,image/png,image/webp" data-upload-path="'+esc(path)+'"></div></div>';
+  }
+  function renderArray(key,def,values,path){
+    const list=normalizeArray(values);
+    return '<div class="field-group"><div class="section-title"><label class="field-label" style="margin:0">'+esc(def.label||key)+(def.required?'<span class="required"> *</span>':"")+'</label><button class="btn btn-outline btn-small" data-add-array="'+esc(path)+'">＋ Tambah URL</button></div><div class="array-list">'+(list.length?list.map((url,i)=>'<div class="array-item"><input class="field" type="url" data-array-path="'+esc(path)+'" data-index="'+i+'" value="'+esc(url)+'" placeholder="https://…"><button class="icon-btn" data-remove-array="'+esc(path)+'" data-index="'+i+'" aria-label="Hapus URL">×</button></div>').join(""):'<div class="small muted">Belum ada gambar tambahan.</div>')+'</div></div>';
+  }
+  function renderVariant(variant,index){
+    const fields=productSchema.variants.fields;
+    let html='<div class="variant-card"><div class="variant-head"><div class="row"><strong style="font-size:13px">Variant '+(index+1)+'</strong><span class="badge">'+esc(variant.color||variant.size||"Baru")+'</span></div>'+(currentProduct.variants.length>1?'<button class="btn btn-danger btn-small" data-remove-variant="'+index+'">Hapus</button>':"")+'</div><div class="form-grid">';
+    Object.keys(fields).forEach(key=>{
+      const def=fields[key];
+      html+=key==="additional_image_link"?renderArray(key,def,variant[key],"variants."+index+"."+key):fieldHtml(key,def,variant[key],"variants."+index+"."+key);
+    });
+    return html+'</div></div>';
+  }
+  function renderEditor(){
+    currentPage="edit";
+    const isEdit=!!currentId;
+    let html='<div class="page-intro"><div class="row" style="margin-bottom:10px"><button class="icon-btn" id="backHome" aria-label="Kembali">←</button><span class="small muted">Home / '+(isEdit?"Edit produk":"Tambah produk")+'</span></div><h1>'+(isEdit?"Edit Produk":"Tambah Produk")+'</h1><p>Isi informasi produk dan atur variannya.</p></div>';
+    html+='<div class="stack">';
+    html+='<section class="card section"><div class="section-title"><h2>Informasi Produk</h2><span class="badge">Produk</span></div><div class="form-grid">';
+    Object.keys(productSchema).forEach(key=>{
+      const def=productSchema[key];if(key==="variants")return;
+      html+=key==="additional_image_link"?renderArray(key,def,currentProduct[key],key):fieldHtml(key,def,currentProduct[key],key);
+    });
+    html+='</div></section>';
+    html+='<section class="section"><div class="section-title"><h2>Varian Produk</h2><button class="btn btn-primary btn-small" id="addVariant">＋ Variant</button></div><div class="notice notice-info">Setiap variant dapat memiliki warna, ukuran, gambar, dan harga sendiri. Backend saat ini hanya menyimpan satu variant dalam kolom produk yang tersedia.</div><div class="stack" id="variantList">'+currentProduct.variants.map(renderVariant).join("")+'</div></section>';
+    html+='<section class="card json-panel"><div class="section-title"><h2>JSON Data</h2><button class="btn btn-outline btn-small" id="toggleJson">Tampilkan JSON</button></div><div id="jsonTools" class="hidden"><div class="row" style="flex-wrap:wrap"><button class="btn btn-secondary btn-small" id="copyJson">Salin</button><button class="btn btn-secondary btn-small" id="downloadJson">Export JSON</button><label class="btn btn-secondary btn-small" for="importJsonFile">Import JSON</label><input class="hidden" id="importJsonFile" type="file" accept="application/json,.json"></div><textarea class="field" id="jsonOutput" spellcheck="false"></textarea><div class="small muted">Format data: { produk: [ ... ] }. Import akan mengganti data form saat ini.</div></div></section>';
+    html+='<div id="compatibilityNotice" class="notice notice-warning">Sebelum menyimpan, pastikan hanya satu variant yang digunakan dan Shop ID kosong. Kedua data tersebut belum didukung oleh API saat ini.</div>';
+    html+='</div>';
+    main.innerHTML=html;
+    bottom.innerHTML='<div class="bottom-actions"><button class="btn btn-secondary" id="cancelEdit">Batal</button><button class="btn btn-primary" id="saveProduct">Simpan Produk</button></div>';
+    $("backHome").addEventListener("click",()=>renderHome());
+    $("cancelEdit").addEventListener("click",()=>renderHome());
+    $("addVariant").addEventListener("click",()=>{currentProduct.variants.push(createEmptyVariant());renderEditor();});
+    main.querySelectorAll("[data-remove-variant]").forEach(btn=>btn.addEventListener("click",()=>{currentProduct.variants.splice(Number(btn.dataset.removeVariant),1);if(!currentProduct.variants.length)currentProduct.variants.push(createEmptyVariant());renderEditor();}));
+    main.querySelectorAll("[data-path]").forEach(input=>input.addEventListener("input",()=>{setPath(currentProduct,input.dataset.path,input.type==="number"?(input.value===""?0:Number(input.value)):input.value);updateJsonIfVisible();}));
+    main.querySelectorAll("[data-array-path]").forEach(input=>input.addEventListener("input",()=>{const arr=getPath(currentProduct,input.dataset.arrayPath);arr[Number(input.dataset.index)]=input.value;updateJsonIfVisible();}));
+    main.querySelectorAll("[data-add-array]").forEach(btn=>btn.addEventListener("click",()=>{getPath(currentProduct,btn.dataset.addArray).push("");renderEditor();}));
+    main.querySelectorAll("[data-remove-array]").forEach(btn=>btn.addEventListener("click",()=>{getPath(currentProduct,btn.dataset.removeArray).splice(Number(btn.dataset.index),1);renderEditor();}));
+    main.querySelectorAll("[data-upload-path]").forEach(input=>input.addEventListener("change",()=>uploadImage(input)));
+    $("toggleJson").addEventListener("click",()=>{const panel=$("jsonTools");panel.classList.toggle("hidden");$("toggleJson").textContent=panel.classList.contains("hidden")?"Tampilkan JSON":"Sembunyikan JSON";if(!panel.classList.contains("hidden"))updateJsonIfVisible();});
+    $("copyJson").addEventListener("click",async()=>{try{await navigator.clipboard.writeText(JSON.stringify(toOutput(),null,2));showToast("JSON disalin.","success");}catch(_){showToast("Tidak dapat mengakses clipboard.","error");}});
+    $("downloadJson").addEventListener("click",downloadJson);
+    $("importJsonFile").addEventListener("change",importJson);
+    $("saveProduct").addEventListener("click",saveProduct);
+  }
+  function getPath(obj,path){return path.split(".").reduce((a,k)=>a[k],obj);}
+  function setPath(obj,path,value){const parts=path.split(".");const key=parts.pop();const target=parts.reduce((a,k)=>a[k],obj);target[key]=value;}
+  function updateJsonIfVisible(){const out=$("jsonOutput");if(out&&!$("jsonTools").classList.contains("hidden"))out.value=JSON.stringify(toOutput(),null,2);}
+  function downloadJson(){const blob=new Blob([JSON.stringify(toOutput(),null,2)],{type:"application/json"});const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download="produk-editor.json";a.click();URL.revokeObjectURL(url);}
+  async function importJson(event){
+    const file=event.target.files&&event.target.files[0];if(!file)return;
+    try{
+      const parsed=JSON.parse(await file.text());const p=Array.isArray(parsed.produk)?parsed.produk[0]:null;
+      if(!p||typeof p!=="object")throw new Error("Format JSON harus memiliki properti produk berupa array.");
+      const next=createEmptyProduct();
+      Object.keys(productSchema).forEach(key=>{
+        if(key==="variants"){
+          if(Array.isArray(p.variants)&&p.variants.length)next.variants=p.variants.map(v=>{const n=createEmptyVariant();Object.keys(n).forEach(k=>{if(v[k]!==undefined)n[k]=v[k];});return n;});
+        }else if(p[key]!==undefined)next[key]=key==="additional_image_link"?normalizeArray(p[key]):p[key];
+      });
+      currentProduct=next;renderEditor();showToast("JSON berhasil diimpor.","success");
+    }catch(error){showToast(error.message,"error");}
+    event.target.value="";
+  }
+  function validateProduct(){
+    const errors=[];
+    if(!String(currentProduct.title||"").trim())errors.push("Nama Produk wajib diisi.");
+    if(!currentProduct.availability)errors.push("Ketersediaan wajib dipilih.");
+    if(!currentProduct.condition)errors.push("Kondisi wajib dipilih.");
+    if(!Array.isArray(currentProduct.variants)||currentProduct.variants.length===0)errors.push("Minimal satu variant harus tersedia.");
+    if(currentProduct.variants.length>1)errors.push("API saat ini belum mendukung lebih dari satu variant. Export JSON untuk mempertahankan semua variant.");
+    if(String(currentProduct.shop_id||"").trim())errors.push("Shop ID belum diizinkan oleh API. Kosongkan field ini agar data tidak hilang.");
+    if(currentProduct.variants[0]&&String(currentProduct.variants[0].id||"").trim())errors.push("Variant ID belum didukung oleh API saat ini.");
+    const link=currentProduct.link;if(link&&!isValidUrl(link))errors.push("Link Produk harus berupa URL yang valid.");
+    currentProduct.additional_image_link.forEach((url,i)=>{if(url&&!isValidUrl(url))errors.push("URL gambar tambahan produk ke-"+(i+1)+" tidak valid.");});
+    currentProduct.variants.forEach((v,i)=>{(v.additional_image_link||[]).forEach((url,j)=>{if(url&&!isValidUrl(url))errors.push("URL gambar tambahan variant "+(i+1)+" ke-"+(j+1)+" tidak valid.");});});
+    return errors;
+  }
+  function isValidUrl(value){try{const u=new URL(value);return u.protocol==="http:"||u.protocol==="https:";}catch(_){return false;}}
+  function buildApiPayload(){
+    const v=currentProduct.variants[0]||createEmptyVariant();
+    const payload={
+      title:String(currentProduct.title||"").trim(),
+      description:currentProduct.description||"",
+      availability:currentProduct.availability,
+      condition:currentProduct.condition,
+      link:currentProduct.link||"",
+      brand:currentProduct.brand||"",
+      item_group_id:currentProduct.item_group_id||"",
+      product_type:currentProduct.product_type||"",
+      quantity_to_sell_on_facebook:Number(currentProduct.quantity_to_sell_on_facebook||0),
+      color:v.color||"",
+      size:v.size||"",
+      price:Number(v.price||0),
+      sale_price:Number(v.sale_price||0),
+      image_link:v.image_link||"",
+      additional_image_link:(currentProduct.additional_image_link||[]).filter(Boolean).join("\n")
+    };
+    return payload;
+  }
+  async function saveProduct(){
+    if(busy)return;
+    const errors=validateProduct();if(errors.length){showToast(errors[0],"error");$("compatibilityNotice").textContent=errors.join(" ");$("compatibilityNotice").className="notice notice-danger";return;}
+    busy=true;const btn=$("saveProduct");btn.disabled=true;btn.innerHTML='<span class="spinner"></span> Menyimpan…';
+    try{
+      const payload=buildApiPayload();
+      let result;
+      if(currentId){result=await api("?id="+encodeURIComponent(currentId),{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});}
+      else{result=await api("",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});currentId=result.data&&result.data.id;}
+      if(!currentId)throw new Error("API tidak mengembalikan ID produk. Periksa hasil penyimpanan di dashboard.");
+      currentProduct=fromApi(result.data||Object.assign({id:currentId},payload));
+      showToast("Produk berhasil disimpan.","success");
+      await loadProducts(true);renderHome();
+    }catch(error){showToast(error.message,"error");}
+    finally{busy=false;}
+  }
+  async function uploadImage(input){
+    const file=input.files&&input.files[0];if(!file)return;
+    if(!["image/jpeg","image/png","image/webp"].includes(file.type)){showToast("Format gambar harus JPEG, PNG, atau WebP.","error");input.value="";return;}
+    if(file.size>5*1024*1024){showToast("Ukuran gambar maksimal 5 MB.","error");input.value="";return;}
+    if(!currentId){showToast("Simpan produk terlebih dahulu sebelum upload gambar.","error");input.value="";return;}
+    const path=input.dataset.uploadPath;const parts=path.split(".");const field=parts[parts.length-1];
+    if(field!=="image_link"){showToast("Upload langsung hanya tersedia untuk gambar variant utama. Gambar tambahan dapat dimasukkan melalui URL.","error");input.value="";return;}
+    try{
+      const form=new FormData();form.append("file",file);
+      const result=await api("?action=upload&id="+encodeURIComponent(currentId)+"&field=image_link",{method:"POST",body:form});
+      const url=result.publicUrl||result.data&&result.data.image_link||"";
+      if(!url)throw new Error("Upload berhasil tetapi URL gambar tidak ditemukan.");
+      setPath(currentProduct,path,url);renderEditor();showToast("Gambar berhasil diunggah.","success");
+    }catch(error){showToast(error.message,"error");}
+    input.value="";
+  }
+  async function deleteProduct(id){
+    try{await api("?id="+encodeURIComponent(id),{method:"DELETE"});showToast("Produk dihapus.","success");await loadProducts(true);}
+    catch(error){showToast(error.message,"error");}
+  }
+  function confirmAction(title,message){
+    $("dialogTitle").textContent=title;$("dialogMessage").textContent=message;$("confirmDialog").showModal();
+    return new Promise(resolve=>{confirmResolver=resolve;});
+  }
+  $("dialogCancel").addEventListener("click",()=>{$("confirmDialog").close();if(confirmResolver)confirmResolver(false);confirmResolver=null;});
+  $("dialogConfirm").addEventListener("click",()=>{$("confirmDialog").close();if(confirmResolver)confirmResolver(true);confirmResolver=null;});
+  $("headerRefresh").addEventListener("click",()=>{if(currentPage==="home")loadProducts(true);else showToast("Selesaikan atau batalkan form sebelum refresh.","");});
+  window.addEventListener("hashchange",()=>{const route=location.hash||"#/";if(route==="#/"||route==="#/home")renderHome();else if(route==="#/edit/new")openEditor(null);else if(route.startsWith("#/edit/"))openEditor(decodeURIComponent(route.slice(7)));});
+  renderHome();
+  loadProducts(true);
+})();
+</script>
+</body>
+</html>
